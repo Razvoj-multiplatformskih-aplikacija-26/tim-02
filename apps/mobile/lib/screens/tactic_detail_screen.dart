@@ -26,7 +26,7 @@ class TacticDetailScreen extends StatelessWidget {
       TacticChanged(:final action) => action.doneMessage,
       TacticRejected(:final error) => error.message,
       TacticPlaced(:final tier) => tierChangedMessage(tier),
-      TacticRequestFailed() => 'Izmena nije sačuvana.',
+      TacticRequestFailed(:final cause) => 'Izmena nije sačuvana. ${failureMessage(cause)}',
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     context.read<TacticsBloc>().add(const TacticsNoticeAcknowledged());
@@ -56,19 +56,28 @@ class TacticDetailScreen extends StatelessWidget {
           },
         },
         bottomNavigationBar: switch (state) {
-          TacticsLoaded() => _actions(context, state),
+          TacticsLoaded() => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const FreshnessBar(),
+              switch (_action(context, state)) {
+                final action? => SafeArea(minimum: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: action),
+                null => const SafeArea(child: SizedBox.shrink()),
+              },
+            ],
+          ),
           _ => null,
         },
       ),
     );
   }
 
-  Widget? _actions(BuildContext context, TacticsLoaded state) {
+  Widget? _action(BuildContext context, TacticsLoaded state) {
     final tactic = state.tactic(id);
     if (tactic == null) return null;
-    final Widget button;
     if (state.actionsFor(id).contains(TacticAction.archive)) {
-      button = state.inFlightId == id
+      return state.inFlightId == id
           ? OutlinedButton.icon(
               onPressed: null,
               icon: const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5)),
@@ -81,15 +90,13 @@ class TacticDetailScreen extends StatelessWidget {
             );
     } else if (tactic.authorId != state.user?.id && tactic.status is Published && tactic.variants.isNotEmpty) {
       final query = {'from': id.value, if (variant > 0) 'variant': '$variant'};
-      button = FilledButton.tonalIcon(
+      return FilledButton.tonalIcon(
         onPressed: () => _saveAsDraft(context, tactic, Uri(path: '/drafts/new', queryParameters: query).toString()),
         icon: const Icon(Icons.bookmark_add_outlined),
         label: const Text('Sačuvaj kao nacrt'),
       );
-    } else {
-      return null;
     }
-    return SafeArea(minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: button);
+    return null;
   }
 }
 

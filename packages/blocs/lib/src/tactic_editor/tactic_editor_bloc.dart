@@ -142,8 +142,8 @@ final class TacticEditorBloc extends Bloc<TacticEditorEvent, TacticEditorState> 
             ),
           );
       }
-    } on Exception {
-      emit(state.copyWith(status: TacticEditorStatus.failed));
+    } on Exception catch (failure) {
+      emit(state.copyWith(status: TacticEditorStatus.failed, failure: failure));
     }
   }
 }

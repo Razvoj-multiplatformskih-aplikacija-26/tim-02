@@ -35,6 +35,7 @@ final class TacticsLoaded extends TacticsState {
     required this.user,
     required this.tactics,
     required this.tierList,
+    required this.refreshedAt,
     this.actions = const {},
     this.filter,
     this.search = '',
@@ -42,6 +43,7 @@ final class TacticsLoaded extends TacticsState {
     this.selectedId,
     this.inFlightId,
     this.notice,
+    this.refreshFailure,
   });
 
   final User? user;
@@ -54,9 +56,24 @@ final class TacticsLoaded extends TacticsState {
   final TacticId? selectedId;
   final TacticId? inFlightId;
   final TacticsNotice? notice;
+  final DateTime refreshedAt;
+  final Object? refreshFailure;
 
   @override
-  List<Object?> get props => [user, tactics, tierList, actions, filter, search, tier, selectedId, inFlightId, notice];
+  List<Object?> get props => [
+    user,
+    tactics,
+    tierList,
+    actions,
+    filter,
+    search,
+    tier,
+    selectedId,
+    inFlightId,
+    notice,
+    refreshedAt,
+    refreshFailure,
+  ];
 
   @override
   String toString() => [
@@ -67,6 +84,7 @@ final class TacticsLoaded extends TacticsState {
     if (selectedId case final id?) ', selected ${id.value}',
     if (inFlightId case final id?) ', in flight ${id.value}',
     if (notice case final notice?) ', ${notice.runtimeType}',
+    if (refreshFailure != null) ', refresh failed',
     ')',
   ].join();
 
@@ -115,6 +133,8 @@ final class TacticsLoaded extends TacticsState {
     search: search,
     tier: tier,
     selectedId: selectedId,
+    refreshedAt: refreshedAt,
+    refreshFailure: refreshFailure,
   );
 
   TacticsLoaded withSelection(TacticId? id) => TacticsLoaded(
@@ -126,6 +146,8 @@ final class TacticsLoaded extends TacticsState {
     search: search,
     tier: tier,
     selectedId: id,
+    refreshedAt: refreshedAt,
+    refreshFailure: refreshFailure,
   );
 
   TacticsLoaded withTier(Tier? tier) => TacticsLoaded(
@@ -137,6 +159,8 @@ final class TacticsLoaded extends TacticsState {
     search: search,
     tier: tier,
     selectedId: selectedId,
+    refreshedAt: refreshedAt,
+    refreshFailure: refreshFailure,
   );
 
   TacticsLoaded withSearch(String search) => TacticsLoaded(
@@ -148,6 +172,8 @@ final class TacticsLoaded extends TacticsState {
     search: search,
     tier: tier,
     selectedId: selectedId,
+    refreshedAt: refreshedAt,
+    refreshFailure: refreshFailure,
   );
 
   TacticsLoaded withInFlight(TacticId id) => TacticsLoaded(
@@ -160,6 +186,8 @@ final class TacticsLoaded extends TacticsState {
     tier: tier,
     selectedId: selectedId,
     inFlightId: id,
+    refreshedAt: refreshedAt,
+    refreshFailure: refreshFailure,
   );
 
   TacticsLoaded withNotice(TacticsNotice? notice) => TacticsLoaded(
@@ -172,6 +200,23 @@ final class TacticsLoaded extends TacticsState {
     tier: tier,
     selectedId: selectedId,
     notice: notice,
+    refreshedAt: refreshedAt,
+    refreshFailure: refreshFailure,
+  );
+
+  TacticsLoaded withRefreshFailure(Object? failure) => TacticsLoaded(
+    user: user,
+    tactics: tactics,
+    tierList: tierList,
+    actions: actions,
+    filter: filter,
+    search: search,
+    tier: tier,
+    selectedId: selectedId,
+    inFlightId: inFlightId,
+    notice: notice,
+    refreshedAt: refreshedAt,
+    refreshFailure: failure,
   );
 }
 

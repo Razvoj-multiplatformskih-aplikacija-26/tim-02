@@ -198,7 +198,7 @@ class _TacticsScreenState extends State<TacticsScreen> {
       TacticChanged(:final action) => action.doneMessage,
       TacticRejected(:final error) => error.message,
       TacticPlaced(:final tier) => tierChangedMessage(tier),
-      TacticRequestFailed() => 'Izmena nije sačuvana.',
+      TacticRequestFailed(:final cause) => 'Izmena nije sačuvana. ${failureMessage(cause)}',
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     _bloc.add(const TacticsNoticeAcknowledged());
@@ -392,7 +392,12 @@ class _TacticsScreenState extends State<TacticsScreen> {
                   onRetry: () => _bloc.add(const TacticsRequested()),
                 ),
                 TacticsEmpty() => const EmptyView(title: 'Još nema taktika.'),
-                TacticsLoaded() => LayoutBuilder(builder: (context, constraints) => _loaded(state, constraints)),
+                TacticsLoaded() => Column(
+                  children: [
+                    const FreshnessBar(),
+                    Expanded(child: LayoutBuilder(builder: (context, constraints) => _loaded(state, constraints))),
+                  ],
+                ),
               },
             ),
           ),

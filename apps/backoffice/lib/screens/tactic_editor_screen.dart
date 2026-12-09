@@ -23,8 +23,8 @@ class TacticEditorScreen extends StatelessWidget {
         context.pop();
       case TacticEditorState(error: final error?):
         messenger.showSnackBar(SnackBar(content: Text(error.message)));
-      case TacticEditorState(status: TacticEditorStatus.failed, catalog: _?):
-        messenger.showSnackBar(const SnackBar(content: Text('Izmena nije sačuvana.')));
+      case TacticEditorState(status: TacticEditorStatus.failed, catalog: _?, :final failure):
+        messenger.showSnackBar(SnackBar(content: Text('Izmena nije sačuvana. ${failureMessage(failure)}')));
       case _:
     }
   }

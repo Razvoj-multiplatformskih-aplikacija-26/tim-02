@@ -10,6 +10,7 @@ export 'src/widgets/champion_hex.dart';
 export 'src/widgets/champion_tile.dart';
 export 'src/widgets/comps_view.dart';
 export 'src/widgets/discard_dialog.dart';
+export 'src/widgets/freshness_bar.dart';
 export 'src/widgets/item_icon.dart';
 export 'src/widgets/lineup_board.dart';
 export 'src/widgets/login_screen.dart';

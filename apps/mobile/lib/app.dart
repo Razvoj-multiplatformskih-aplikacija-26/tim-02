@@ -28,8 +28,8 @@ class _TftInsightsAppState extends State<TftInsightsApp> {
     expirations: widget.dependencies.sessionExpirations,
   )..add(const SessionRestoreRequested());
   late final TacticsBloc _tactics = TacticsBloc(
-    getTactics: widget.dependencies.getTactics,
-    getTierList: widget.dependencies.getTierList,
+    watchTactics: widget.dependencies.watchTactics,
+    refreshTactics: widget.dependencies.refreshTactics,
     changeStatus: widget.dependencies.changeTacticStatus,
     placeTactic: widget.dependencies.placeTactic,
     clock: widget.dependencies.clock,

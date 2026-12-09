@@ -21,14 +21,17 @@ void main() {
     updatedAt: now,
   );
 
-  TacticsBloc blocWith(FakeTactics tactics, {User user = marko}) => TacticsBloc(
-    getTactics: GetTactics(tactics: tactics),
-    getTierList: GetTierList(tactics: tactics),
-    changeStatus: ChangeTacticStatus(tactics: tactics, clock: FixedClock(now)),
-    placeTactic: PlaceTactic(tactics: tactics),
-    clock: FixedClock(now),
-    user: user,
-  );
+  TacticsBloc blocWith(FakeTactics tactics, {User? user = marko, TacticsFeed? feed}) {
+    feed ??= OnlineTacticsFeed(tactics: tactics, clock: FixedClock(now));
+    return TacticsBloc(
+      watchTactics: WatchTactics(feed: feed),
+      refreshTactics: RefreshTactics(feed: feed),
+      changeStatus: ChangeTacticStatus(tactics: tactics, clock: FixedClock(now)),
+      placeTactic: PlaceTactic(tactics: tactics),
+      clock: FixedClock(now),
+      user: user,
+    );
+  }
 
   blocTest<TacticsBloc, TacticsState>(
     'TacticsBloc builds the comps from everyone and my tactics from mine',
@@ -96,22 +99,23 @@ void main() {
   );
 
   blocTest<TacticsBloc, TacticsState>(
-    'TacticsBloc marks my tactic in flight, archives it and reports it in the reloaded state',
+    'TacticsBloc marks my tactic in flight, archives it and reports it over the refreshed list',
     build: () => blocWith(FakeTactics(tactics: [tactic('t-1', marko, const Draft())])),
     act: (bloc) async {
       bloc.add(const TacticsRequested());
       await bloc.stream.firstWhere((s) => s is TacticsLoaded);
       bloc.add(const TacticActionRequested(TacticId('t-1'), TacticAction.archive));
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded && s.notice != null);
     },
     skip: 2,
-    expect: () => [
+    expect: () => containsAllInOrder([
       isA<TacticsLoaded>().having((s) => s.inFlightId, 'in flight', const TacticId('t-1')),
       isA<TacticsLoaded>()
           .having((s) => s.mine.single.status, 'status', Archived(at: now))
           .having((s) => s.notice, 'notice', isA<TacticChanged>())
           .having((s) => s.actionsFor(const TacticId('t-1')), 'actions', isEmpty)
           .having((s) => s.isBusy, 'busy', isFalse),
-    ],
+    ]),
   );
 
   blocTest<TacticsBloc, TacticsState>(
@@ -156,14 +160,15 @@ void main() {
           reason: HideReason.parse('Kopija tuđe taktike').valueOrNull,
         ),
       );
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded && s.notice != null);
     },
-    skip: 3,
-    expect: () => [
+    verify: (bloc) => expect(
+      bloc.state,
       isA<TacticsLoaded>()
           .having((s) => s.tactics.single.status, 'status', isA<Hidden>())
           .having((s) => s.notice, 'notice', isA<TacticChanged>())
           .having((s) => s.actionsFor(const TacticId('t-1')), 'actions', {TacticAction.restore}),
-    ],
+    ),
   );
 
   blocTest<TacticsBloc, TacticsState>(
@@ -182,13 +187,14 @@ void main() {
       bloc.add(const TacticsRequested());
       await bloc.stream.firstWhere((s) => s is TacticsLoaded);
       bloc.add(const TacticTierChanged(TacticId('t-1'), Tier.a));
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded && s.notice != null);
     },
-    skip: 3,
-    expect: () => [
+    verify: (bloc) => expect(
+      bloc.state,
       isA<TacticsLoaded>()
           .having((s) => s.comps[Tier.a]!.single.id, 'tier A', const TacticId('t-1'))
           .having((s) => s.notice, 'notice', const TacticPlaced(Tier.a)),
-    ],
+    ),
   );
 
   blocTest<TacticsBloc, TacticsState>(
@@ -242,21 +248,15 @@ void main() {
 
   blocTest<TacticsBloc, TacticsState>(
     'TacticsBloc shows a signed-out visitor only the comps and loads my tactics once I sign in',
-    build: () {
-      final tactics = FakeTactics(
+    build: () => blocWith(
+      FakeTactics(
         tactics: [
           tactic('t-1', marko, Published(at: now)),
           tactic('t-2', marko, const Draft()),
         ],
-      );
-      return TacticsBloc(
-        getTactics: GetTactics(tactics: tactics),
-        getTierList: GetTierList(tactics: tactics),
-        changeStatus: ChangeTacticStatus(tactics: tactics, clock: FixedClock(now)),
-        placeTactic: PlaceTactic(tactics: tactics),
-        clock: FixedClock(now),
-      );
-    },
+      ),
+      user: null,
+    ),
     act: (bloc) async {
       bloc.add(const TacticsUserChanged(null));
       await bloc.stream.firstWhere((s) => s is TacticsLoaded);
@@ -268,7 +268,6 @@ void main() {
           .having((s) => s.tactics.map((t) => t.id), 'tactics', [const TacticId('t-1')])
           .having((s) => s.mine, 'mine', isEmpty)
           .having((s) => s.actionsFor(const TacticId('t-1')), 'actions', isEmpty),
-      const TacticsLoading(),
       isA<TacticsLoaded>().having((s) => s.mine.map((t) => t.id), 'mine', [
         const TacticId('t-1'),
         const TacticId('t-2'),
@@ -301,14 +300,57 @@ void main() {
       await bloc.stream.firstWhere((s) => s is TacticsLoaded);
       source.tierList = source.tierList.place(const TacticId('t-3'), Tier.s);
       bloc.add(const TacticTierChanged(TacticId('t-4'), Tier.s));
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded && s.notice != null);
     },
-    skip: 3,
-    expect: () => [
+    verify: (bloc) => expect(
+      bloc.state,
       isA<TacticsLoaded>().having((s) => s.notice, 'notice', const TacticRejected(TierFull(Tier.s, max: 3))).having(
         (s) => s.comps[Tier.s]!.map((t) => t.id),
         'S',
         [const TacticId('t-1'), const TacticId('t-2'), const TacticId('t-3')],
       ),
+    ),
+  );
+
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc keeps the list on screen with the reason when a refresh fails, and clears it after the next one',
+    build: () => blocWith(source = FakeTactics(tactics: [tactic('t-1', marko, const Draft())])),
+    act: (bloc) async {
+      bloc.add(const TacticsRequested());
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded);
+      source.failing = true;
+      final failed = TacticsRefreshed();
+      bloc.add(failed);
+      await failed.handled;
+      source.failing = false;
+      final refreshed = TacticsRefreshed();
+      bloc.add(refreshed);
+      await refreshed.handled;
+    },
+    skip: 2,
+    expect: () => [
+      isA<TacticsLoaded>()
+          .having((s) => s.mine.single.id, 'mine', const TacticId('t-1'))
+          .having((s) => s.refreshFailure, 'failure', isA<RepositoryException>()),
+      isA<TacticsLoaded>().having((s) => s.refreshFailure, 'failure', isNull),
+    ],
+  );
+
+  late OnlineTacticsFeed feed;
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc shows a snapshot the feed brings without being asked',
+    build: () {
+      final tactics = FakeTactics(tactics: [tactic('t-1', marko, const Draft())]);
+      return blocWith(
+        tactics,
+        feed: feed = OnlineTacticsFeed(tactics: tactics, clock: FixedClock(now)),
+      );
+    },
+    act: (bloc) => feed.refresh(),
+    expect: () => [
+      isA<TacticsLoaded>()
+          .having((s) => s.mine.single.id, 'mine', const TacticId('t-1'))
+          .having((s) => s.refreshedAt, 'refreshed at', now),
     ],
   );
 }

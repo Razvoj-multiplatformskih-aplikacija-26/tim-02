@@ -90,8 +90,8 @@ class _SignedInAppState extends State<_SignedInApp> {
       value: widget.user,
       child: BlocProvider(
         create: (_) => TacticsBloc(
-          getTactics: dependencies.getTactics,
-          getTierList: dependencies.getTierList,
+          watchTactics: dependencies.watchTactics,
+          refreshTactics: dependencies.refreshTactics,
           changeStatus: dependencies.changeTacticStatus,
           placeTactic: dependencies.placeTactic,
           clock: dependencies.clock,

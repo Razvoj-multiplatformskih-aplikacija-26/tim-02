@@ -8,6 +8,12 @@ final class TacticsRequested extends TacticsEvent {
   const TacticsRequested();
 }
 
+final class _TacticsArrived extends TacticsEvent {
+  const _TacticsArrived(this.snapshot);
+
+  final TacticsSnapshot snapshot;
+}
+
 final class TacticsRefreshed extends TacticsEvent {
   TacticsRefreshed();
 

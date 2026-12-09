@@ -10,25 +10,33 @@ part 'tactics_state.dart';
 
 final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
   TacticsBloc({
-    required this.getTactics,
-    required this.getTierList,
+    required this.watchTactics,
+    required this.refreshTactics,
     required this.changeStatus,
     required this.placeTactic,
     required this.clock,
     this._user,
   }) : super(const TacticsLoading()) {
+    _feed = watchTactics().listen((snapshot) => add(_TacticsArrived(snapshot)));
+    on<_TacticsArrived>((event, emit) {
+      _snapshot = event.snapshot;
+      emit(_shown(event.snapshot));
+    });
     on<TacticsUserChanged>((event, emit) async {
       _user = event.user;
-      emit(const TacticsLoading());
-      await _reload(emit);
+      emit(switch (_snapshot) {
+        final snapshot? => _shown(snapshot),
+        null => const TacticsLoading(),
+      });
+      await _refresh(emit);
     });
     on<TacticsRequested>((event, emit) async {
       emit(const TacticsLoading());
-      await _reload(emit);
+      await _refresh(emit);
     });
     on<TacticsRefreshed>((event, emit) async {
       try {
-        await _reload(emit);
+        await _refresh(emit);
       } finally {
         event._handled.complete();
       }
@@ -49,6 +57,8 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
             search: current.search,
             tier: current.tier,
             selectedId: current.selectedId,
+            refreshedAt: current.refreshedAt,
+            refreshFailure: current.refreshFailure,
           ),
         );
       }
@@ -68,6 +78,8 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
             search: current.search,
             tier: current.tier,
             selectedId: current.selectedId == event.id ? null : current.selectedId,
+            refreshedAt: current.refreshedAt,
+            refreshFailure: current.refreshFailure,
           ),
         );
       }
@@ -119,12 +131,14 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     });
   }
 
-  final GetTactics getTactics;
-  final GetTierList getTierList;
+  final WatchTactics watchTactics;
+  final RefreshTactics refreshTactics;
   final ChangeTacticStatus changeStatus;
   final PlaceTactic placeTactic;
   final Clock clock;
   User? _user;
+  TacticsSnapshot? _snapshot;
+  late final StreamSubscription<TacticsSnapshot> _feed;
 
   Future<void> _act<T>(
     Emitter<TacticsState> emit,
@@ -136,19 +150,18 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     final by = _user;
     if (current is! TacticsLoaded || current.isBusy || by == null) return;
     emit(current.withInFlight(id));
-    final Result<T> result;
+    final TacticsNotice notice;
     try {
-      result = await request(by);
+      notice = switch (await request(by)) {
+        Success(:final value) => done(value),
+        Failure(:final error) => TacticRejected(error),
+      };
     } on Exception catch (cause) {
-      emit(current.withNotice(TacticRequestFailed(cause)));
+      if (state case final TacticsLoaded latest) emit(latest.withNotice(TacticRequestFailed(cause)));
       return;
     }
-    switch (result) {
-      case Success(:final value):
-        await _reload(emit, notice: done(value));
-      case Failure(:final error):
-        await _reload(emit, notice: TacticRejected(error));
-    }
+    await _refresh(emit);
+    if (state case final TacticsLoaded latest) emit(latest.withNotice(notice));
   }
 
   Set<TacticAction> _actionsFor(Tactic tactic, DateTime now) => switch (_user) {
@@ -156,36 +169,47 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     null => const {},
   };
 
-  Future<void> _reload(Emitter<TacticsState> emit, {TacticsNotice? notice}) async {
-    final previous = state;
-    final filter = previous is TacticsLoaded ? previous.filter : null;
-    final search = previous is TacticsLoaded ? previous.search : '';
-    final tier = previous is TacticsLoaded ? previous.tier : null;
-    final selectedId = previous is TacticsLoaded ? previous.selectedId : null;
-    final user = _user;
+  TacticsState _shown(TacticsSnapshot snapshot) {
+    final tactics = visibleTactics(snapshot.tactics, _user);
+    if (tactics.isEmpty) return const TacticsEmpty();
+    final current = switch (state) {
+      final TacticsLoaded loaded => loaded,
+      _ => null,
+    };
+    final now = clock.now();
+    return TacticsLoaded(
+      user: _user,
+      tactics: tactics,
+      tierList: snapshot.tierList,
+      actions: {for (final t in tactics) t.id: _actionsFor(t, now)},
+      filter: current?.filter,
+      search: current?.search ?? '',
+      tier: current?.tier,
+      selectedId: current?.selectedId,
+      inFlightId: current?.inFlightId,
+      notice: current?.notice,
+      refreshedAt: snapshot.refreshedAt,
+      refreshFailure: current?.refreshFailure,
+    );
+  }
+
+  Future<void> _refresh(Emitter<TacticsState> emit) async {
     try {
-      final tactics = await getTactics(user);
-      if (user != _user) return;
-      if (tactics.isEmpty) {
-        emit(const TacticsEmpty());
-        return;
+      await refreshTactics();
+      if (state case final TacticsLoaded current when current.refreshFailure != null) {
+        emit(current.withRefreshFailure(null));
       }
-      final now = clock.now();
-      emit(
-        TacticsLoaded(
-          user: user,
-          tactics: tactics,
-          tierList: await getTierList(),
-          actions: {for (final t in tactics) t.id: _actionsFor(t, now)},
-          filter: filter,
-          search: search,
-          tier: tier,
-          selectedId: selectedId,
-          notice: notice,
-        ),
-      );
     } on Exception catch (cause) {
-      if (user == _user) emit(TacticsFailure(cause));
+      emit(switch (state) {
+        final TacticsLoaded current => current.withRefreshFailure(cause),
+        _ => TacticsFailure(cause),
+      });
     }
+  }
+
+  @override
+  Future<void> close() async {
+    await _feed.cancel();
+    return super.close();
   }
 }

@@ -32,6 +32,21 @@ void main() {
     expect(find.text('Ahri Spellweaver'), findsOneWidget);
   });
 
+  testWidgets('keeps the comps with the reason when a pull fails and refreshes again from the bar', (tester) async {
+    final dependencies = await pumpApp(tester);
+    expect(find.textContaining('Osveženo'), findsOneWidget);
+
+    dependencies.fakeTactics!.failingRequests = 1;
+    await tester.fling(find.byType(CompsView), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Ahri Spellweaver'), findsOneWidget);
+    expect(find.textContaining('Podaci trenutno nisu dostupni. Prikazani su podaci od'), findsOneWidget);
+
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Osveženo'), findsOneWidget);
+  });
+
   testWidgets('simulates an empty answer from the debug menu and pulls the comps back', (tester) async {
     await pumpApp(tester);
 
@@ -49,6 +64,7 @@ void main() {
   testWidgets('opens a tactic from Kompozicije and switches its variant and board', (tester) async {
     await pumpApp(tester);
 
+    await tester.scrollUntilVisible(find.text('Elderwood Ezreal').hitTestable(), 300);
     await tester.tap(find.text('Elderwood Ezreal'));
     await tester.pumpAndSettle();
     expect(find.text('Elderwood Executioners · Brzi nivo 8 · Srednje'), findsOneWidget);
@@ -98,7 +114,7 @@ void main() {
     await tester.tap(find.text('Simuliraj grešku'));
     await tester.pumpAndSettle();
     await archive();
-    expect(find.text('Izmena nije sačuvana.'), findsOneWidget);
+    expect(find.text('Izmena nije sačuvana. Podaci trenutno nisu dostupni.'), findsOneWidget);
     expect(find.text('Objavljena'), findsNothing);
     expect(find.text('Tier B'), findsOneWidget);
 

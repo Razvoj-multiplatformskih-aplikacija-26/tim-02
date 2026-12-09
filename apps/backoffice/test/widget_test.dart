@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:ui/ui.dart';
 
-Future<void> pumpBackoffice(WidgetTester tester) async {
+Future<BackofficeDependencies> pumpBackoffice(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(BackofficeApp(dependencies: BackofficeDependencies.fake(latency: Duration.zero)));
+  final dependencies = BackofficeDependencies.fake(latency: Duration.zero);
+  await tester.pumpWidget(BackofficeApp(dependencies: dependencies));
   await tester.pumpAndSettle();
+  return dependencies;
 }
 
 void main() {
@@ -25,6 +27,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Veigar reroll'), findsOneWidget);
     expect(find.text('AP brzi nivo 9 sa Alune'), findsNothing);
+  });
+
+  testWidgets('keeps the table with the reason when Osveži fails and refreshes again from the bar', (tester) async {
+    final dependencies = await pumpBackoffice(tester);
+    expect(find.textContaining('Osveženo'), findsOneWidget);
+
+    dependencies.fakeTactics!.failingRequests = 1;
+    await tester.tap(find.byTooltip('Osveži (F5)'));
+    await tester.pumpAndSettle();
+    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    expect(find.textContaining('Podaci trenutno nisu dostupni. Prikazani su podaci od'), findsOneWidget);
+
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Osveženo'), findsOneWidget);
   });
 
   testWidgets('opens a tactic in the side panel and closes it', (tester) async {
@@ -110,6 +127,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('UREDI TAKTIKU'), findsNothing);
     expect(find.text('Draven na nivou 9'), findsNWidgets(2));
+  });
+
+  testWidgets('says why a hide was not saved', (tester) async {
+    final dependencies = await pumpBackoffice(tester);
+    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sakrij (H)'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Obrazloženje'), 'Kopija tuđe taktike');
+    await tester.pump();
+
+    dependencies.fakeTactics!.failingRequests = 1;
+    await tester.tap(find.widgetWithText(FilledButton, 'Sakrij'));
+    await tester.pumpAndSettle();
+    expect(find.text('Izmena nije sačuvana. Podaci trenutno nisu dostupni.'), findsOneWidget);
+    expect(find.text('Sakrij (H)'), findsOneWidget);
+  });
+
+  testWidgets('keeps the edits and says why when a tactic cannot be saved', (tester) async {
+    final dependencies = await pumpBackoffice(tester);
+    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Uredi (E)'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Naslov'), 'Draven i Ezreal');
+
+    dependencies.fakeTactics!.failingRequests = 1;
+    await tester.tap(find.text('Sačuvaj'));
+    await tester.pumpAndSettle();
+    expect(find.text('Izmena nije sačuvana. Podaci trenutno nisu dostupni.'), findsOneWidget);
+    expect(find.text('UREDI TAKTIKU'), findsOneWidget);
+    expect(find.text('Draven i Ezreal'), findsOneWidget);
   });
 
   testWidgets('lets the admin move a published tactic to another tier', (tester) async {

@@ -17,6 +17,7 @@ final class TacticEditorState extends Equatable {
     this.catalog,
     this.status = TacticEditorStatus.editing,
     this.error,
+    this.failure,
   });
 
   TacticEditorState.of(Tactic tactic)
@@ -35,6 +36,7 @@ final class TacticEditorState extends Equatable {
   final Catalog? catalog;
   final TacticEditorStatus status;
   final DomainError? error;
+  final Object? failure;
 
   @override
   List<Object?> get props => [
@@ -51,6 +53,7 @@ final class TacticEditorState extends Equatable {
     catalog,
     status,
     error,
+    failure,
   ];
 
   @override
@@ -95,6 +98,7 @@ final class TacticEditorState extends Equatable {
     Catalog? catalog,
     TacticEditorStatus? status,
     DomainError? error,
+    Object? failure,
   }) => TacticEditorState(
     tactic: tactic ?? this.tactic,
     title: title ?? this.title,
@@ -109,6 +113,7 @@ final class TacticEditorState extends Equatable {
     catalog: catalog ?? this.catalog,
     status: status ?? this.status,
     error: error,
+    failure: failure,
   );
 
   TacticEditorState selecting(HexPosition position) {

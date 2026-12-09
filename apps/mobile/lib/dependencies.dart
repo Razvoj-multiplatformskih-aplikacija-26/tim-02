@@ -8,13 +8,14 @@ import 'data/fake_tactics.dart';
 final class AppDependencies {
   AppDependencies({
     required this.clock,
+    required TacticsFeed feed,
     required TacticRepository tactics,
     required CatalogRepository catalog,
     required SessionRepository sessions,
     this.fakeTactics,
     this.fakeSessions,
-  }) : getTactics = GetTactics(tactics: tactics),
-       getTierList = GetTierList(tactics: tactics),
+  }) : watchTactics = WatchTactics(feed: feed),
+       refreshTactics = RefreshTactics(feed: feed),
        changeTacticStatus = ChangeTacticStatus(tactics: tactics, clock: clock),
        placeTactic = PlaceTactic(tactics: tactics),
        getCatalog = GetCatalog(catalog: catalog),
@@ -31,9 +32,11 @@ final class AppDependencies {
     Clock clock = const SystemClock(),
   }) {
     final api = ApiClient(baseUri: baseUri, tokens: tokens);
+    final tactics = HttpTacticRepository(api);
     return AppDependencies(
       clock: clock,
-      tactics: HttpTacticRepository(api),
+      feed: OnlineTacticsFeed(tactics: tactics, clock: clock),
+      tactics: tactics,
       catalog: HttpCatalogRepository(api),
       sessions: HttpSessionRepository(api),
     );
@@ -44,6 +47,7 @@ final class AppDependencies {
     final sessions = FakeSessions(marko, signedIn: signedIn);
     return AppDependencies(
       clock: clock,
+      feed: OnlineTacticsFeed(tactics: tactics, clock: clock),
       tactics: tactics,
       catalog: tactics,
       sessions: sessions,
@@ -55,8 +59,8 @@ final class AppDependencies {
   static const marko = User(id: UserId('u-marko'), name: 'Marko', role: Role.creator);
 
   final Clock clock;
-  final GetTactics getTactics;
-  final GetTierList getTierList;
+  final WatchTactics watchTactics;
+  final RefreshTactics refreshTactics;
   final ChangeTacticStatus changeTacticStatus;
   final PlaceTactic placeTactic;
   final GetCatalog getCatalog;

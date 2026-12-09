@@ -4,8 +4,11 @@ import 'package:intl/intl.dart';
 const serbianLatin = 'sr_Latn';
 
 final _date = DateFormat('d. MMMM y.', serbianLatin);
+final _dayAndTime = DateFormat("d. M. 'u' HH:mm", serbianLatin);
 
 String formatDate(DateTime instant) => _date.format(instant.toLocal());
+
+String formatDayAndTime(DateTime instant) => _dayAndTime.format(instant.toLocal());
 
 extension TierLabel on Tier {
   String get label => switch (this) {

@@ -8,13 +8,14 @@ import 'data/fake_tactics.dart';
 final class BackofficeDependencies {
   BackofficeDependencies({
     required this.clock,
+    required TacticsFeed feed,
     required TacticRepository tactics,
     required CatalogRepository catalog,
     required SessionRepository sessions,
     this.fakeTactics,
     this.fakeSessions,
-  }) : getTactics = GetTactics(tactics: tactics),
-       getTierList = GetTierList(tactics: tactics),
+  }) : watchTactics = WatchTactics(feed: feed),
+       refreshTactics = RefreshTactics(feed: feed),
        changeTacticStatus = ChangeTacticStatus(tactics: tactics, clock: clock),
        placeTactic = PlaceTactic(tactics: tactics),
        editTactic = EditTactic(tactics: tactics, clock: clock),
@@ -30,9 +31,11 @@ final class BackofficeDependencies {
     Clock clock = const SystemClock(),
   }) {
     final api = ApiClient(baseUri: baseUri, tokens: tokens);
+    final tactics = HttpTacticRepository(api);
     return BackofficeDependencies(
       clock: clock,
-      tactics: HttpTacticRepository(api),
+      feed: OnlineTacticsFeed(tactics: tactics, clock: clock),
+      tactics: tactics,
       catalog: HttpCatalogRepository(api),
       sessions: HttpSessionRepository(api),
     );
@@ -48,6 +51,7 @@ final class BackofficeDependencies {
     final sessions = FakeSessions(user, signedIn: signedIn);
     return BackofficeDependencies(
       clock: clock,
+      feed: OnlineTacticsFeed(tactics: tactics, clock: clock),
       tactics: tactics,
       catalog: tactics,
       sessions: sessions,
@@ -59,8 +63,8 @@ final class BackofficeDependencies {
   static const ana = User(id: UserId('u-ana'), name: 'Ana', role: Role.admin);
 
   final Clock clock;
-  final GetTactics getTactics;
-  final GetTierList getTierList;
+  final WatchTactics watchTactics;
+  final RefreshTactics refreshTactics;
   final ChangeTacticStatus changeTacticStatus;
   final PlaceTactic placeTactic;
   final EditTactic editTactic;
