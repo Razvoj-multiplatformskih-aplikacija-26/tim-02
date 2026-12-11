@@ -12,7 +12,7 @@ final class OnlineTacticsFeed implements TacticsFeed {
   final _snapshots = StreamController<TacticsSnapshot>.broadcast();
 
   @override
-  Stream<TacticsSnapshot> watch() => _snapshots.stream;
+  Stream<TacticsSnapshot?> watch() => _snapshots.stream;
 
   @override
   Future<void> refresh() async {

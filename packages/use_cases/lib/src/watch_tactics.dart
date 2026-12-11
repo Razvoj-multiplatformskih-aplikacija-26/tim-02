@@ -5,7 +5,7 @@ final class WatchTactics {
 
   final TacticsFeed feed;
 
-  Stream<TacticsSnapshot> call() => feed.watch();
+  Stream<TacticsSnapshot?> call() => feed.watch();
 }
 
 final class RefreshTactics {

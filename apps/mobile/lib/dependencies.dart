@@ -4,6 +4,9 @@ import 'package:use_cases/use_cases.dart';
 
 import 'data/fake_sessions.dart';
 import 'data/fake_tactics.dart';
+import 'data/local/local_database.dart';
+import 'data/local_first_sessions.dart';
+import 'data/local_first_tactics.dart';
 
 final class AppDependencies {
   AppDependencies({
@@ -29,16 +32,17 @@ final class AppDependencies {
   factory AppDependencies.server({
     required Uri baseUri,
     required TokenStore tokens,
+    required LocalDatabase database,
     Clock clock = const SystemClock(),
   }) {
     final api = ApiClient(baseUri: baseUri, tokens: tokens);
-    final tactics = HttpTacticRepository(api);
+    final tactics = LocalFirstTactics(remote: HttpTacticRepository(api), database: database, clock: clock);
     return AppDependencies(
       clock: clock,
-      feed: OnlineTacticsFeed(tactics: tactics, clock: clock),
+      feed: tactics,
       tactics: tactics,
       catalog: HttpCatalogRepository(api),
-      sessions: HttpSessionRepository(api),
+      sessions: LocalFirstSessions(remote: HttpSessionRepository(api), database: database),
     );
   }
 

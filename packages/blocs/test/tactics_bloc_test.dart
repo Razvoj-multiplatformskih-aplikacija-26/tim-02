@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
@@ -21,7 +23,7 @@ void main() {
     updatedAt: now,
   );
 
-  TacticsBloc blocWith(FakeTactics tactics, {User? user = marko, TacticsFeed? feed}) {
+  TacticsBloc blocWith(FakeTactics tactics, {User? user = marko, TacticsFeed? feed, Duration? refreshEvery}) {
     feed ??= OnlineTacticsFeed(tactics: tactics, clock: FixedClock(now));
     return TacticsBloc(
       watchTactics: WatchTactics(feed: feed),
@@ -30,6 +32,7 @@ void main() {
       placeTactic: PlaceTactic(tactics: tactics),
       clock: FixedClock(now),
       user: user,
+      refreshEvery: refreshEvery,
     );
   }
 
@@ -353,4 +356,68 @@ void main() {
           .having((s) => s.refreshedAt, 'refreshed at', now),
     ],
   );
+
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc shows stored tactics that arrive after a failed refresh with the reason',
+    build: () {
+      source = FakeTactics(tactics: [tactic('t-1', marko, const Draft())], failing: true);
+      return blocWith(
+        source,
+        feed: feed = OnlineTacticsFeed(tactics: source, clock: FixedClock(now)),
+      );
+    },
+    act: (bloc) async {
+      bloc.add(const TacticsRequested());
+      await bloc.stream.firstWhere((s) => s is TacticsFailure);
+      source.failing = false;
+      await feed.refresh();
+    },
+    expect: () => [
+      const TacticsLoading(),
+      isA<TacticsFailure>(),
+      isA<TacticsLoaded>().having((s) => s.refreshFailure, 'failure', isA<RepositoryException>()),
+    ],
+  );
+
+  late StreamController<TacticsSnapshot?> stored;
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc goes back to loading when the stored tactics are cleared',
+    build: () => blocWith(FakeTactics(), feed: StoredFeed(stored = StreamController())),
+    act: (bloc) async {
+      stored.add(
+        TacticsSnapshot(
+          tactics: [tactic('t-1', marko, const Draft())],
+          tierList: const TierList(patch: PatchId('18.5c'), placements: []),
+          refreshedAt: now,
+        ),
+      );
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded);
+      stored.add(null);
+    },
+    expect: () => [isA<TacticsLoaded>(), const TacticsLoading()],
+  );
+
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc refreshes on its own while it is open',
+    build: () => blocWith(source = FakeTactics(), refreshEvery: const Duration(milliseconds: 10)),
+    act: (bloc) async {
+      bloc.add(const TacticsRequested());
+      await bloc.stream.firstWhere((s) => s is TacticsEmpty);
+      source.tactics.add(tactic('t-1', marko, const Draft()));
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded);
+    },
+    expect: () => [const TacticsLoading(), const TacticsEmpty(), isA<TacticsLoaded>()],
+  );
+}
+
+final class StoredFeed implements TacticsFeed {
+  StoredFeed(this.snapshots);
+
+  final StreamController<TacticsSnapshot?> snapshots;
+
+  @override
+  Stream<TacticsSnapshot?> watch() => snapshots.stream;
+
+  @override
+  Future<void> refresh() async {}
 }

@@ -16,18 +16,17 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     required this.placeTactic,
     required this.clock,
     this._user,
+    Duration? refreshEvery,
   }) : super(const TacticsLoading()) {
     _feed = watchTactics().listen((snapshot) => add(_TacticsArrived(snapshot)));
+    if (refreshEvery != null) _poll = Timer.periodic(refreshEvery, (_) => add(TacticsRefreshed()));
     on<_TacticsArrived>((event, emit) {
       _snapshot = event.snapshot;
-      emit(_shown(event.snapshot));
+      emit(_shown());
     });
     on<TacticsUserChanged>((event, emit) async {
       _user = event.user;
-      emit(switch (_snapshot) {
-        final snapshot? => _shown(snapshot),
-        null => const TacticsLoading(),
-      });
+      emit(_shown());
       await _refresh(emit);
     });
     on<TacticsRequested>((event, emit) async {
@@ -138,7 +137,8 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
   final Clock clock;
   User? _user;
   TacticsSnapshot? _snapshot;
-  late final StreamSubscription<TacticsSnapshot> _feed;
+  late final StreamSubscription<TacticsSnapshot?> _feed;
+  Timer? _poll;
 
   Future<void> _act<T>(
     Emitter<TacticsState> emit,
@@ -169,7 +169,9 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     null => const {},
   };
 
-  TacticsState _shown(TacticsSnapshot snapshot) {
+  TacticsState _shown() {
+    final snapshot = _snapshot;
+    if (snapshot == null) return const TacticsLoading();
     final tactics = visibleTactics(snapshot.tactics, _user);
     if (tactics.isEmpty) return const TacticsEmpty();
     final current = switch (state) {
@@ -189,7 +191,11 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
       inFlightId: current?.inFlightId,
       notice: current?.notice,
       refreshedAt: snapshot.refreshedAt,
-      refreshFailure: current?.refreshFailure,
+      refreshFailure: switch (state) {
+        TacticsLoaded(:final refreshFailure) => refreshFailure,
+        TacticsFailure(:final cause) => cause,
+        _ => null,
+      },
     );
   }
 
@@ -209,6 +215,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
 
   @override
   Future<void> close() async {
+    _poll?.cancel();
     await _feed.cancel();
     return super.close();
   }

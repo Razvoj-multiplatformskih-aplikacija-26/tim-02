@@ -33,6 +33,7 @@ class _TftInsightsAppState extends State<TftInsightsApp> {
     changeStatus: widget.dependencies.changeTacticStatus,
     placeTactic: widget.dependencies.placeTactic,
     clock: widget.dependencies.clock,
+    refreshEvery: const Duration(seconds: 30),
   );
   late final GoRouter _router = createRouter();
 

@@ -1,7 +1,7 @@
 import 'package:domain/domain.dart';
 
 abstract interface class TacticsFeed {
-  Stream<TacticsSnapshot> watch();
+  Stream<TacticsSnapshot?> watch();
 
   Future<void> refresh();
 }
