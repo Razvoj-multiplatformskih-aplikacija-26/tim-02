@@ -73,6 +73,8 @@ Future<http.Response> edit(String token, TacticDto stored, List<PlacementDto> li
 
 Map<String, Object?> bodyOf(http.Response response) => jsonDecode(response.body) as Map<String, Object?>;
 
+Object? codeOf(http.Response response) => bodyOf(response)['code'];
+
 Future<void> migrateWithDbmate(Uri databaseUrl) async {
   final insideCompose = databaseUrl.replace(host: 'db', port: 5432, path: '/tft_insights_test');
   final result = await Process.run(
@@ -103,7 +105,14 @@ void main() {
       ttl: const Duration(hours: 1),
     );
     server = RelicServer(() => IOAdapter.bind(InternetAddress.loopbackIPv4, port: 0));
-    await server.mountAndStart(buildHandler(handlers, sessions, corsOrigins: const []));
+    await server.mountAndStart(
+      buildHandler(
+        handlers,
+        sessions,
+        idempotency: IdempotencyKeys(database, clock: const SystemClock()),
+        corsOrigins: const [],
+      ),
+    );
     base = Uri.parse('http://localhost:${server.port}');
   });
 
@@ -219,6 +228,51 @@ void main() {
 
     expect([visitor.statusCode, forged.statusCode], [200, 401]);
     expect(bodyOf(forged), containsPair('code', ErrorCodes.sessionExpired));
+  });
+
+  test('a repeated change with the same Idempotency-Key gets the first answer, even after another change', () async {
+    final marko = {...as(await logIn('marko')), ApiHeaders.idempotencyKey: 'publish-t-02'};
+    final publication = base.replace(path: ApiPaths.publication('t-02'));
+
+    final first = await http.post(publication, headers: marko);
+    await hide(await logIn('ana'), 't-02');
+    final repeated = await http.post(publication, headers: marko);
+    final withoutKey = await http.post(publication, headers: as(await logIn('marko')));
+
+    expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 409]);
+    expect(repeated.body, first.body);
+    expect(repeated.headers['idempotent-replayed'], 'true');
+    expect((await tactic(await logIn('ana'), 't-02')).status.kind, TacticStatusDto.hidden);
+  });
+
+  test('one key is one request: another request is refused, a running one waits, an abandoned one runs', () async {
+    final token = await logIn('marko');
+    final headers = {...as(token), ApiHeaders.idempotencyKey: 'edit-t-03'};
+    final key = {'key': 'edit-t-03'};
+    final stored = await tactic(token, 't-03');
+    final changes = TacticChangesDto(title: 'Nacrt za kasnu igru', description: '', variants: stored.variants);
+    Future<http.Response> edit() => http.put(
+      base.replace(path: ApiPaths.tactic('t-03')),
+      headers: headers,
+      body: jsonEncode(changes.toJson()),
+    );
+
+    final first = await edit();
+    final other = await http.post(base.replace(path: ApiPaths.archive('t-03')), headers: headers);
+    await database.execute(
+      Sql.named('UPDATE idempotency_keys SET status = NULL, body = NULL WHERE key = @key'),
+      parameters: key,
+    );
+    final running = await edit();
+    await database.execute(
+      Sql.named("UPDATE idempotency_keys SET created_at = now() - interval '2 minutes' WHERE key = @key"),
+      parameters: key,
+    );
+    final abandoned = await edit();
+
+    expect([first, other, running, abandoned].map((answer) => answer.statusCode), [200, 422, 409, 200]);
+    expect([codeOf(other), codeOf(running)], [ErrorCodes.idempotencyKeyReused, ErrorCodes.idempotencyKeyInUse]);
+    expect(TacticDto.fromJson(bodyOf(abandoned)).title, 'Nacrt za kasnu igru');
   });
 
   test('the matches from the source are stored once, however often the server starts', () async {

@@ -4,6 +4,7 @@ export 'src/config.dart';
 export 'src/env_file.dart';
 export 'src/fake_match_source.dart';
 export 'src/handlers.dart';
+export 'src/idempotency.dart';
 export 'src/matches.dart';
 export 'src/postgres_tactics.dart';
 export 'src/seed.dart';

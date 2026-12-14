@@ -19,6 +19,11 @@ abstract final class ApiPaths {
   static String tierPlacement(String tacticId) => '$tierList/$tacticId';
 }
 
+abstract final class ApiHeaders {
+  static const idempotencyKey = 'Idempotency-Key';
+  static const idempotentReplayed = 'Idempotent-Replayed';
+}
+
 abstract final class ApiCookies {
   static const session = 'tft_insights_session';
 }

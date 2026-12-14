@@ -4,11 +4,18 @@ import 'package:relic/relic.dart';
 import 'cors.dart';
 import 'handlers.dart';
 import 'http.dart';
+import 'idempotency.dart';
 import 'sessions.dart';
 
-Handler buildHandler(TacticHandlers handlers, SessionHandlers sessions, {required List<String> corsOrigins}) {
+Handler buildHandler(
+  TacticHandlers handlers,
+  SessionHandlers sessions, {
+  required IdempotencyKeys idempotency,
+  required List<String> corsOrigins,
+}) {
   final signedIn = sessions.signedIn;
   final optionallySignedIn = sessions.optionallySignedIn;
+  final once = idempotency.once;
   final router = RelicRouter()
     ..get(ApiPaths.health, (request) => Response.ok(body: Body.fromString('ok')))
     ..get(ApiPaths.catalog, handlers.catalog)
@@ -18,14 +25,14 @@ Handler buildHandler(TacticHandlers handlers, SessionHandlers sessions, {require
     ..post(ApiPaths.sessions, sessions.logIn)
     ..get(ApiPaths.currentSession, signedIn(sessions.current))
     ..delete(ApiPaths.currentSession, signedIn(sessions.logOut))
-    ..post(ApiPaths.tactics, signedIn(handlers.create))
-    ..put(ApiPaths.tactic(':id'), signedIn(handlers.edit))
-    ..delete(ApiPaths.tactic(':id'), signedIn(handlers.delete))
-    ..post(ApiPaths.publication(':id'), signedIn(handlers.publish))
-    ..post(ApiPaths.hiding(':id'), signedIn(handlers.hide))
-    ..post(ApiPaths.restoration(':id'), signedIn(handlers.restore))
-    ..post(ApiPaths.archive(':id'), signedIn(handlers.archive))
-    ..put(ApiPaths.tierPlacement(':id'), signedIn(handlers.place))
+    ..post(ApiPaths.tactics, signedIn(once(handlers.create)))
+    ..put(ApiPaths.tactic(':id'), signedIn(once(handlers.edit)))
+    ..delete(ApiPaths.tactic(':id'), signedIn(once(handlers.delete)))
+    ..post(ApiPaths.publication(':id'), signedIn(once(handlers.publish)))
+    ..post(ApiPaths.hiding(':id'), signedIn(once(handlers.hide)))
+    ..post(ApiPaths.restoration(':id'), signedIn(once(handlers.restore)))
+    ..post(ApiPaths.archive(':id'), signedIn(once(handlers.archive)))
+    ..put(ApiPaths.tierPlacement(':id'), signedIn(once(handlers.place)))
     ..fallback = respondWith((request) => problemResponse(notFoundRoute));
   return const Pipeline()
       .addMiddleware(logRequests())
