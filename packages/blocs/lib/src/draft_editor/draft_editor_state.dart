@@ -5,6 +5,7 @@ enum DraftEditorStatus { editing, saving, saved, deleted, refused, failed }
 final class DraftEditorState extends Equatable {
   const DraftEditorState({
     this.id,
+    this.basedOn,
     this.variants = const [],
     this.title,
     this.startTitle,
@@ -23,6 +24,7 @@ final class DraftEditorState extends Equatable {
   DraftEditorState.edit(Tactic draft)
     : this(
         id: draft.id,
+        basedOn: draft.updatedAt,
         variants: draft.variants,
         title: draft.title,
         startTitle: draft.title,
@@ -40,6 +42,7 @@ final class DraftEditorState extends Equatable {
       );
 
   final TacticId? id;
+  final DateTime? basedOn;
   final List<TacticVariant> variants;
   final String? title;
   final String? startTitle;
@@ -57,6 +60,7 @@ final class DraftEditorState extends Equatable {
   @override
   List<Object?> get props => [
     id,
+    basedOn,
     variants,
     title,
     startTitle,
@@ -107,6 +111,7 @@ final class DraftEditorState extends Equatable {
     List<Item> items = const [],
   }) => DraftEditorState(
     id: id,
+    basedOn: basedOn,
     variants: variants,
     title: title,
     startTitle: startTitle,
@@ -131,6 +136,7 @@ final class DraftEditorState extends Equatable {
     Tactic? saved,
   }) => DraftEditorState(
     id: id,
+    basedOn: basedOn,
     variants: variants,
     title: title ?? this.title,
     startTitle: startTitle,

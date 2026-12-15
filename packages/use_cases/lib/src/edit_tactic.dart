@@ -15,6 +15,7 @@ final class EditTactic {
     required String title,
     required String description,
     required List<TacticVariant> variants,
+    required DateTime basedOn,
   }) async {
     final tactic = await tactics.find(id);
     if (tactic == null) return const Failure(NotFound());
@@ -27,7 +28,15 @@ final class EditTactic {
       now: clock.now(),
     )) {
       Failure(:final error) => Failure(error),
-      Success(:final value) => await tactics.save(value, from: tactic.status),
+      Success(:final value) when sameIntent(tactic, value) => Success(tactic),
+      Success(:final value) => switch (await tactics.save(value, from: tactic.status, version: basedOn)) {
+        Success() && final saved => saved,
+        Failure(:final error) => switch (await tactics.find(id)) {
+          final current? when sameIntent(current, value) => Success(current),
+          _ when error is InvalidTransition => const Failure(EditedMeanwhile()),
+          _ => Failure(error),
+        },
+      },
     };
   }
 }

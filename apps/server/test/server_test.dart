@@ -37,8 +37,12 @@ Future<http.Response> place(String token, String id, String? tier) => http.put(
 Future<http.Response> hide(String token, String id) => http.post(
   base.replace(path: ApiPaths.hiding(id)),
   headers: as(token),
-  body: jsonEncode(const HideDto(reason: 'Postava više ne radi na ovom patchu.').toJson()),
+  body: jsonEncode(
+    const HideDto(reason: 'Postava više ne radi na ovom patchu.', from: TacticStatusDto.published).toJson(),
+  ),
 );
+
+String changedFrom(String kind) => jsonEncode(StatusChangeDto(from: kind).toJson());
 
 Future<TacticDto> tactic(String token, String id) async {
   final answer = await http.get(base.replace(path: ApiPaths.tactic(id)), headers: as(token));
@@ -63,6 +67,7 @@ Future<http.Response> edit(String token, TacticDto stored, List<PlacementDto> li
         stageTips: variant.stageTips,
       ),
     ],
+    basedOn: stored.updatedAt,
   );
   return http.put(
     base.replace(path: ApiPaths.tactic(stored.id)),
@@ -155,7 +160,11 @@ void main() {
       final player = await logIn('korisnik1');
       final hidden = await hide(player, 't-07');
       final placed = await place(player, 't-02', 'a');
-      final archived = await http.post(base.replace(path: ApiPaths.archive('t-07')), headers: as(await logIn('luka')));
+      final archived = await http.post(
+        base.replace(path: ApiPaths.archive('t-07')),
+        headers: as(await logIn('luka')),
+        body: changedFrom(TacticStatusDto.published),
+      );
 
       expect([hidden.statusCode, placed.statusCode, archived.statusCode], [403, 404, 403]);
       expect(bodyOf(archived), containsPair('code', ErrorCodes.notAllowed));
@@ -234,10 +243,11 @@ void main() {
     final marko = {...as(await logIn('marko')), ApiHeaders.idempotencyKey: 'publish-t-02'};
     final publication = base.replace(path: ApiPaths.publication('t-02'));
 
-    final first = await http.post(publication, headers: marko);
+    final fromDraft = changedFrom(TacticStatusDto.draft);
+    final first = await http.post(publication, headers: marko, body: fromDraft);
     await hide(await logIn('ana'), 't-02');
-    final repeated = await http.post(publication, headers: marko);
-    final withoutKey = await http.post(publication, headers: as(await logIn('marko')));
+    final repeated = await http.post(publication, headers: marko, body: fromDraft);
+    final withoutKey = await http.post(publication, headers: as(await logIn('marko')), body: fromDraft);
 
     expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 409]);
     expect(repeated.body, first.body);
@@ -250,7 +260,12 @@ void main() {
     final headers = {...as(token), ApiHeaders.idempotencyKey: 'edit-t-03'};
     final key = {'key': 'edit-t-03'};
     final stored = await tactic(token, 't-03');
-    final changes = TacticChangesDto(title: 'Nacrt za kasnu igru', description: '', variants: stored.variants);
+    final changes = TacticChangesDto(
+      title: 'Nacrt za kasnu igru',
+      description: '',
+      variants: stored.variants,
+      basedOn: stored.updatedAt,
+    );
     Future<http.Response> edit() => http.put(
       base.replace(path: ApiPaths.tactic('t-03')),
       headers: headers,
@@ -273,6 +288,68 @@ void main() {
     expect([first, other, running, abandoned].map((answer) => answer.statusCode), [200, 422, 409, 200]);
     expect([codeOf(other), codeOf(running)], [ErrorCodes.idempotencyKeyReused, ErrorCodes.idempotencyKeyInUse]);
     expect(TacticDto.fromJson(bodyOf(abandoned)).title, 'Nacrt za kasnu igru');
+  });
+
+  test(
+    'an archive and a hide of the same comp at once: the first wins, the other is told it already changed',
+    () async {
+      final marko = await logIn('marko');
+      final ana = await logIn('ana');
+
+      final answers = await Future.wait([
+        http.post(
+          base.replace(path: ApiPaths.archive('t-06')),
+          headers: as(marko),
+          body: changedFrom(TacticStatusDto.published),
+        ),
+        hide(ana, 't-06'),
+      ]);
+
+      expect(answers.map((answer) => answer.statusCode), unorderedEquals([200, 409]));
+      expect(
+        bodyOf(answers.firstWhere((answer) => answer.statusCode == 409)),
+        containsPair('code', ErrorCodes.invalidTransition),
+      );
+    },
+  );
+
+  test('two edits made on the same version: the first is kept, the second is told the comp was edited', () async {
+    final marko = await logIn('marko');
+    final stored = await tactic(marko, 't-07');
+    final [first, ...rest] = stored.variants.first.lineup;
+
+    final kept = await edit(marko, stored, rest);
+    final late = await edit(marko, stored, [first]);
+
+    expect([kept.statusCode, late.statusCode], [200, 409]);
+    expect(bodyOf(late), containsPair('code', ErrorCodes.editedMeanwhile));
+    expect((await tactic(marko, 't-07')).variants.first.lineup, hasLength(rest.length));
+  });
+
+  test('archiving an archived comp again is the same intent and keeps the time of the first archive', () async {
+    final marko = await logIn('marko');
+    final archive = base.replace(path: ApiPaths.archive('t-09'));
+
+    final first = await http.post(archive, headers: as(marko), body: changedFrom(TacticStatusDto.hidden));
+    final again = await http.post(archive, headers: as(marko), body: changedFrom(TacticStatusDto.hidden));
+
+    expect([first.statusCode, again.statusCode], [200, 200]);
+    expect(TacticDto.fromJson(bodyOf(again)).status.toJson(), TacticDto.fromJson(bodyOf(first)).status.toJson());
+  });
+
+  test('an archive made on a published comp is refused once the comp has been hidden since', () async {
+    final marko = await logIn('marko');
+    await hide(await logIn('ana'), 't-05');
+
+    final archived = await http.post(
+      base.replace(path: ApiPaths.archive('t-05')),
+      headers: as(marko),
+      body: changedFrom(TacticStatusDto.published),
+    );
+
+    expect(archived.statusCode, 409);
+    expect(codeOf(archived), ErrorCodes.invalidTransition);
+    expect((await tactic(marko, 't-05')).status.kind, TacticStatusDto.hidden);
   });
 
   test('the matches from the source are stored once, however often the server starts', () async {

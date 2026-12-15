@@ -68,13 +68,18 @@ void main() {
   });
 
   test('carries the bodies of the calls that change a tactic or the tier list through JSON', () {
-    final changes = TacticChangesDto(title: tactic.title, description: tactic.description, variants: tactic.variants);
+    final changes = TacticChangesDto(
+      title: tactic.title,
+      description: tactic.description,
+      variants: tactic.variants,
+      basedOn: tactic.updatedAt,
+    );
     final draft = NewTacticDto(title: tactic.title, variants: tactic.variants);
 
     expect(TacticChangesDto.fromJson(throughJson(changes.toJson())).toJson(), changes.toJson());
     expect(NewTacticDto.fromJson(throughJson(draft.toJson())).toJson(), draft.toJson());
     expect(
-      HideDto.fromJson(throughJson(const HideDto(reason: 'Zastarela postava.').toJson())).reason,
+      HideDto.fromJson(throughJson(const HideDto(reason: 'Zastarela postava.', from: 'published').toJson())).reason,
       'Zastarela postava.',
     );
     expect(TierChangeDto.fromJson(throughJson(const TierChangeDto(tier: 's').toJson())).tier, 's');

@@ -16,6 +16,7 @@ extension DomainErrorMessage on DomainError {
     HiddenByAdmin() => 'Taktiku je sakrio administrator; samo on može da je vrati.',
     TierFull(:final tier, :final max) => 'Tier ${tier.label} je pun (najviše $max kompozicije).',
     InvalidTransition() => 'Taktiku je u međuvremenu promenio drugi korisnik.',
+    EditedMeanwhile() => 'Taktika je u međuvremenu izmenjena.',
     NotFound() => 'Taktika nije pronađena.',
   };
 }

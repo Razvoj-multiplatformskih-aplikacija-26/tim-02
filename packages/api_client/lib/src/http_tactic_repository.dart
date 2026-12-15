@@ -33,14 +33,18 @@ final class HttpTacticRepository implements TacticRepository {
   }
 
   @override
-  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from}) async {
+  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version}) async {
     final id = tactic.id.value;
+    final change = StatusChangeDto(from: from.kind.name).toJson();
     final answer = await switch ((from, tactic.status)) {
-      _ when from.kind == tactic.status.kind => _api.put(ApiPaths.tactic(id), body: _changes(tactic).toJson()),
-      (Hidden(), Published()) => _api.post(ApiPaths.restoration(id)),
-      (_, Published()) => _api.post(ApiPaths.publication(id)),
-      (_, Hidden(:final reason)) => _api.post(ApiPaths.hiding(id), body: HideDto(reason: reason.text).toJson()),
-      (_, Archived()) => _api.post(ApiPaths.archive(id)),
+      _ when from.kind == tactic.status.kind => _api.put(ApiPaths.tactic(id), body: _changes(tactic, version).toJson()),
+      (Hidden(), Published()) => _api.post(ApiPaths.restoration(id), body: change),
+      (_, Published()) => _api.post(ApiPaths.publication(id), body: change),
+      (_, Hidden(:final reason)) => _api.post(
+        ApiPaths.hiding(id),
+        body: HideDto(reason: reason.text, from: from.kind.name).toJson(),
+      ),
+      (_, Archived()) => _api.post(ApiPaths.archive(id), body: change),
       (_, Draft()) => throw ArgumentError.value(tactic, 'tactic', 'A tactic never goes back to a draft'),
     };
     return resultOf(answer, _tactic);
@@ -56,10 +60,11 @@ final class HttpTacticRepository implements TacticRepository {
     return resultOf(await _api.put(ApiPaths.tierPlacement(tactic.id.value), body: body.toJson()), _tierList);
   }
 
-  TacticChangesDto _changes(Tactic tactic) => TacticChangesDto(
+  TacticChangesDto _changes(Tactic tactic, DateTime basedOn) => TacticChangesDto(
     title: tactic.title,
     description: tactic.description,
     variants: [for (final variant in tactic.variants) variant.toDto()],
+    basedOn: basedOn,
   );
 
   Tactic _tactic(Object? json) => TacticDto.fromJson(object(json)).toDomain();

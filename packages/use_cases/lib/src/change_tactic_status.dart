@@ -14,6 +14,7 @@ final class ChangeTacticStatus {
     required TacticAction action,
     required User by,
     HideReason? reason,
+    TacticStatusKind? from,
   }) async {
     final tactic = await tactics.find(id);
     if (tactic == null) return const Failure(NotFound());
@@ -25,9 +26,18 @@ final class ChangeTacticStatus {
       (TacticAction.hide, null) => const Failure<Tactic>(HideReasonTooShort(0, min: HideReason.minLength)),
       (TacticAction.restore, _) => restoreTactic(tactic, by: by, now: now),
     };
-    return switch (result) {
-      Failure(:final error) => Failure(error),
-      Success(:final value) => await tactics.save(value, from: tactic.status),
+    final saved = switch (result) {
+      Failure(:final error) => Failure<Tactic>(error),
+      Success(:final value) when from != null && from != tactic.status.kind => Failure<Tactic>(
+        InvalidTransition(from: tactic.status, to: value.status),
+      ),
+      Success(:final value) => await tactics.save(value, from: tactic.status, version: tactic.updatedAt),
     };
+    if (saved case Failure(error: InvalidTransition(:final to))) {
+      if (await tactics.find(id) case final current? when sameIntent(current, current.copyWith(status: to))) {
+        return Success(current);
+      }
+    }
+    return saved;
   }
 }

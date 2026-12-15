@@ -11,6 +11,7 @@ final class SaveDraft {
 
   Future<Result<Tactic>> call({
     TacticId? id,
+    DateTime? basedOn,
     required User by,
     required String title,
     required List<TacticVariant> variants,
@@ -29,7 +30,11 @@ final class SaveDraft {
     return switch ((result, draft)) {
       (Failure(:final error), _) => Failure(error),
       (Success(:final value), null) => await tactics.create(value),
-      (Success(:final value), final draft?) => await tactics.save(value, from: draft.status),
+      (Success(:final value), final draft?) => await tactics.save(
+        value,
+        from: draft.status,
+        version: basedOn ?? draft.updatedAt,
+      ),
     };
   }
 }

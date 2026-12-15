@@ -60,7 +60,14 @@ final class TacticHandlers {
     return switch (_variants(body.variants, await _getCatalog())) {
       Failure(:final error) => problem(error),
       Success(value: final variants) => respond(
-        await _editTactic(id: id, by: actor, title: body.title, description: body.description, variants: variants),
+        await _editTactic(
+          id: id,
+          by: actor,
+          title: body.title,
+          description: body.description,
+          variants: variants,
+          basedOn: body.basedOn,
+        ),
         _tacticJson,
       ),
     };
@@ -85,7 +92,7 @@ final class TacticHandlers {
     return switch (HideReason.parse(body.reason)) {
       Failure(:final error) => problem(error),
       Success(value: final reason) => respond(
-        await _changeStatus(id: id, action: TacticAction.hide, by: actor, reason: reason),
+        await _changeStatus(id: id, action: TacticAction.hide, by: actor, reason: reason, from: _kind(body.from)),
         _tacticJson,
       ),
     };
@@ -100,10 +107,10 @@ final class TacticHandlers {
     return respond(await _placeTactic(id: id, tier: tier, by: actor), (tierList) => tierList.toDto().toJson());
   });
 
-  Future<Response> _status(Request request, TacticAction action) => _change(
-    request,
-    (id, actor) async => respond(await _changeStatus(id: id, action: action, by: actor), _tacticJson),
-  );
+  Future<Response> _status(Request request, TacticAction action) => _change(request, (id, actor) async {
+    final body = StatusChangeDto.fromJson(await readObject(request));
+    return respond(await _changeStatus(id: id, action: action, by: actor, from: _kind(body.from)), _tacticJson);
+  });
 
   Future<Response> _change(Request request, Future<Response> Function(TacticId id, User actor) change) async {
     final id = TacticId(request.rawPathParameters[#id]!);
@@ -119,6 +126,9 @@ final class TacticHandlers {
 }
 
 Object? _tacticJson(Tactic tactic) => tactic.toDto().toJson();
+
+TacticStatusKind _kind(String name) =>
+    TacticStatusKind.values.asNameMap()[name] ?? (throw FormatException('Unknown status', name));
 
 Result<List<TacticVariant>> _variants(List<TacticVariantDto> dtos, Catalog catalog) {
   final variants = <TacticVariant>[];

@@ -65,15 +65,15 @@ final class TacticStore {
     return TacticId(rows.single[0]! as String);
   }
 
-  Future<bool> update(Tactic tactic, {required TacticStatus from}) async {
+  Future<bool> update(Tactic tactic, {required TacticStatus from, required DateTime version}) async {
     final result = await _database.execute(
       Sql.named('''
         UPDATE tactics
         SET title = @title, description = @description, status = @status, status_at = @statusAt,
             hidden_reason = @reason, hidden_by = @hiddenBy, updated_at = @updatedAt, variants = @variants::jsonb
-        WHERE id = @id AND status = @from
+        WHERE id = @id AND status = @from AND updated_at = @version
       '''),
-      parameters: {..._columns(tactic), 'id': tactic.id.value, 'from': from.toDto().kind},
+      parameters: {..._columns(tactic), 'id': tactic.id.value, 'from': from.toDto().kind, 'version': version},
     );
     return result.affectedRows == 1;
   }

@@ -63,9 +63,18 @@ void main() {
       at: DateTime.utc(2026, 11, 21),
     );
 
-    await tactics.save(published.copyWith(status: hidden), from: published.status);
-    await tactics.save(published, from: hidden);
-    await tactics.save(published.copyWith(title: 'Ezreal 8'), from: published.status);
+    final version = published.updatedAt;
+    await tactics.save(
+      published.copyWith(status: hidden),
+      from: published.status,
+      version: version,
+    );
+    await tactics.save(published, from: hidden, version: version);
+    await tactics.save(
+      published.copyWith(title: 'Ezreal 8'),
+      from: published.status,
+      version: version,
+    );
 
     expect(calls, [
       'POST ${ApiPaths.hiding('t-05')}',

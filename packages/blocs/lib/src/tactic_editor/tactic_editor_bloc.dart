@@ -130,6 +130,7 @@ final class TacticEditorBloc extends Bloc<TacticEditorEvent, TacticEditorState> 
         title: state.title,
         description: state.description,
         variants: state.variants,
+        basedOn: state.tactic.updatedAt,
       );
       switch (result) {
         case Success(:final value):

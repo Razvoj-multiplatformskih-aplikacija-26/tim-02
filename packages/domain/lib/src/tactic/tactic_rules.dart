@@ -108,6 +108,14 @@ Result<TacticId> deleteDraft(Tactic tactic, {required User by}) {
   return Success(tactic.id);
 }
 
+bool sameIntent(Tactic stored, Tactic wanted) =>
+    switch ((stored.status, wanted.status)) {
+      (Hidden(:final reason, :final by), Hidden(reason: final wantedReason, by: final wantedBy)) =>
+        reason == wantedReason && by == wantedBy,
+      (final kept, final asked) => kept.kind == asked.kind,
+    } &&
+    stored.copyWith(status: wanted.status, updatedAt: wanted.updatedAt) == wanted;
+
 bool _boardsFilled(List<TacticVariant> variants) =>
     variants.isNotEmpty && variants.every((v) => v.lineup.placements.isNotEmpty);
 

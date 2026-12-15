@@ -76,7 +76,7 @@ final class DraftEditorBloc extends Bloc<DraftEditorEvent, DraftEditorState> {
     ];
     emit(state.copyWith(status: DraftEditorStatus.saving));
     try {
-      switch (await saveDraft(id: state.id, by: user, title: title, variants: variants)) {
+      switch (await saveDraft(id: state.id, basedOn: state.basedOn, by: user, title: title, variants: variants)) {
         case Success(:final value):
           emit(state.copyWith(status: DraftEditorStatus.saved, saved: value));
         case Failure(:final error):

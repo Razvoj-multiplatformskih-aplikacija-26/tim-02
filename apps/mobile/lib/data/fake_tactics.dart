@@ -50,12 +50,13 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   }
 
   @override
-  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from}) async {
+  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version}) async {
     await _roundTrip();
     final index = _tactics.indexWhere((t) => t.id == tactic.id);
     if (index < 0) return const Failure(NotFound());
     final stored = _tactics[index];
     if (stored.status != from) return Failure(InvalidTransition(from: stored.status, to: tactic.status));
+    if (from.kind == tactic.status.kind && stored.updatedAt != version) return const Failure(EditedMeanwhile());
     _tactics[index] = tactic;
     return Success(tactic);
   }

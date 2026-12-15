@@ -30,10 +30,11 @@ final class PostgresTactics implements TacticRepository, CatalogRepository {
   }
 
   @override
-  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from}) async {
-    if (await _store.update(tactic, from: from)) return Success(tactic);
+  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version}) async {
+    if (await _store.update(tactic, from: from, version: version)) return Success(tactic);
     return switch (await _store.tactic(tactic.id)) {
       null => const Failure(NotFound()),
+      final current when current.status.kind == from.kind => const Failure(EditedMeanwhile()),
       final current => Failure(InvalidTransition(from: current.status, to: tactic.status)),
     };
   }

@@ -53,6 +53,7 @@ extension DomainErrorMapping on DomainError {
       from: from.toDto(),
       to: to.toDto(),
     ),
+    EditedMeanwhile() => const ProblemDto(status: 409, code: ErrorCodes.editedMeanwhile, title: 'Edited meanwhile'),
     NotFound() => const ProblemDto(status: 404, code: ErrorCodes.notFound, title: 'Not found'),
   };
 }
@@ -80,6 +81,7 @@ extension ProblemMapping on ProblemDto {
       from: from.toDomain(),
       to: to.toDomain(),
     ),
+    ProblemDto(code: ErrorCodes.editedMeanwhile) => const EditedMeanwhile(),
     ProblemDto(code: ErrorCodes.notFound) => const NotFound(),
     _ => null,
   };

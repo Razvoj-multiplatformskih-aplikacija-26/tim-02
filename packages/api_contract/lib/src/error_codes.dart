@@ -11,6 +11,7 @@ abstract final class ErrorCodes {
   static const hiddenByAdmin = 'hidden-by-admin';
   static const tierFull = 'tier-full';
   static const invalidTransition = 'invalid-transition';
+  static const editedMeanwhile = 'edited-meanwhile';
   static const notFound = 'not-found';
   static const badRequest = 'bad-request';
   static const unsupportedMediaType = 'unsupported-media-type';

@@ -9,7 +9,7 @@ abstract interface class TacticRepository {
 
   Future<Result<Tactic>> create(Tactic draft);
 
-  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from});
+  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version});
 
   Future<Result<TacticId>> delete(TacticId id);
 

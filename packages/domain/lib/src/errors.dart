@@ -94,6 +94,10 @@ final class InvalidTransition extends DomainError {
   List<Object?> get props => [from, to];
 }
 
+final class EditedMeanwhile extends DomainError {
+  const EditedMeanwhile();
+}
+
 final class NotFound extends DomainError {
   const NotFound();
 }

@@ -78,7 +78,8 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
   Future<Result<Tactic>> create(Tactic draft) => _stored(remote.create(draft));
 
   @override
-  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from}) => _stored(remote.save(tactic, from: from));
+  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version}) =>
+      _stored(remote.save(tactic, from: from, version: version));
 
   @override
   Future<Result<TacticId>> delete(TacticId id) async {

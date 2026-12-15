@@ -184,31 +184,51 @@ final class NewTacticDto {
 }
 
 final class TacticChangesDto {
-  const TacticChangesDto({required this.title, required this.description, required this.variants});
+  const TacticChangesDto({
+    required this.title,
+    required this.description,
+    required this.variants,
+    required this.basedOn,
+  });
 
   final String title;
   final String description;
   final List<TacticVariantDto> variants;
+  final DateTime basedOn;
 
   Map<String, Object?> toJson() => {
     'title': title,
     'description': description,
     'variants': [for (final variant in variants) variant.toJson()],
+    'basedOn': instantToJson(basedOn),
   };
 
   factory TacticChangesDto.fromJson(Map<String, Object?> json) => TacticChangesDto(
     title: jsonString(json, 'title'),
     description: jsonString(json, 'description'),
     variants: [for (final variant in jsonObjects(json, 'variants')) TacticVariantDto.fromJson(variant)],
+    basedOn: jsonInstant(json, 'basedOn'),
   );
 }
 
+final class StatusChangeDto {
+  const StatusChangeDto({required this.from});
+
+  final String from;
+
+  Map<String, Object?> toJson() => {'from': from};
+
+  factory StatusChangeDto.fromJson(Map<String, Object?> json) => StatusChangeDto(from: jsonString(json, 'from'));
+}
+
 final class HideDto {
-  const HideDto({required this.reason});
+  const HideDto({required this.reason, required this.from});
 
   final String reason;
+  final String from;
 
-  Map<String, Object?> toJson() => {'reason': reason};
+  Map<String, Object?> toJson() => {'reason': reason, 'from': from};
 
-  factory HideDto.fromJson(Map<String, Object?> json) => HideDto(reason: jsonString(json, 'reason'));
+  factory HideDto.fromJson(Map<String, Object?> json) =>
+      HideDto(reason: jsonString(json, 'reason'), from: jsonString(json, 'from'));
 }
