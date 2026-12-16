@@ -15,6 +15,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
   LocalFirstTactics({
     required this.remote,
     required this.sender,
+    required this.catalog,
     required this.database,
     required this.clock,
     Random? random,
@@ -22,6 +23,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
 
   final TacticRepository remote;
   final TacticChangeSender sender;
+  final CatalogRepository catalog;
   final LocalDatabase database;
   final Clock clock;
   final Random _random;
@@ -62,6 +64,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
     final user = await _signedInId();
     final tactics = await remote.all();
     final tierList = await remote.currentTierList();
+    await catalog.catalog();
     await database.transaction(() async {
       if (await _signedInId() != user) return;
       final waiting = await _waiting();
@@ -110,7 +113,9 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
 
   @override
   Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version}) async {
-    if (tactic.status is! Archived) return _stored(remote.save(tactic, from: from, version: version));
+    if (tactic.status is! Archived && tactic.status is! Draft) {
+      return _stored(remote.save(tactic, from: from, version: version));
+    }
     await database.transaction(() async {
       final author = await _signedInId();
       if (author == null) {
@@ -183,6 +188,9 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
       case Success(value: final tactic):
         await database.transaction(() async {
           await (database.delete(database.outbox)..where((o) => o.id.equals(next.id))).go();
+          await (database.update(
+            database.outbox,
+          )..where((o) => o.tacticId.equals(tactic.id.value))).write(OutboxCompanion(basedOn: Value(tactic.updatedAt)));
           if (!(await _waiting()).contains(tactic.id.value)) await _store(tactic);
         });
       case Failure(:final error):

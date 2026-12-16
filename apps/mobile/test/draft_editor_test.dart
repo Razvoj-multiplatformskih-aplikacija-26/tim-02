@@ -126,6 +126,27 @@ void main() {
     expect(find.text('Riftbeast nivo 9'), findsOneWidget);
   });
 
+  testWidgets('keeps the edits and says why when a draft cannot be saved', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final dependencies = await pumpApp(tester);
+    await openTab(tester, 'Moje kompozicije');
+    await tester.scrollUntilVisible(find.text('Defender Cassiopeia'), 300);
+    await tester.tap(find.text('Defender Cassiopeia'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Naslov'), 'Cassiopeia tank');
+    dependencies.fakeTactics!.failingRequests = 1;
+    await tester.tap(find.text('Sačuvaj'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Izmena nije sačuvana. Podaci trenutno nisu dostupni.'), findsOneWidget);
+    expect(find.textContaining('Osveženo'), findsOneWidget);
+    expect(find.text('UREDI NACRT'), findsOneWidget);
+    expect(find.text('Cassiopeia tank'), findsOneWidget);
+  });
+
   testWidgets('brings a removed champion back with Poništi and deletes the draft after confirming', (tester) async {
     await openDraft(tester, 'Defender Cassiopeia');
     final remove = find.byTooltip('Ukloni').first;

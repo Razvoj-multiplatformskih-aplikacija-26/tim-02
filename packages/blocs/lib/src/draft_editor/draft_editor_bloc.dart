@@ -87,8 +87,8 @@ final class DraftEditorBloc extends Bloc<DraftEditorEvent, DraftEditorState> {
             ),
           );
       }
-    } on Exception {
-      emit(state.copyWith(status: DraftEditorStatus.failed));
+    } on Exception catch (failure) {
+      emit(state.copyWith(status: DraftEditorStatus.failed, failure: failure));
     }
   }
 
@@ -108,8 +108,8 @@ final class DraftEditorBloc extends Bloc<DraftEditorEvent, DraftEditorState> {
             ),
           );
       }
-    } on Exception {
-      emit(state.copyWith(status: DraftEditorStatus.failed));
+    } on Exception catch (failure) {
+      emit(state.copyWith(status: DraftEditorStatus.failed, failure: failure));
     }
   }
 }

@@ -18,6 +18,7 @@ final class DraftEditorState extends Equatable {
     this.catalog,
     this.status = DraftEditorStatus.editing,
     this.error,
+    this.failure,
     this.saved,
   });
 
@@ -55,6 +56,7 @@ final class DraftEditorState extends Equatable {
   final Catalog? catalog;
   final DraftEditorStatus status;
   final DomainError? error;
+  final Object? failure;
   final Tactic? saved;
 
   @override
@@ -73,6 +75,7 @@ final class DraftEditorState extends Equatable {
     catalog,
     status,
     error,
+    failure,
     saved,
   ];
 
@@ -133,6 +136,7 @@ final class DraftEditorState extends Equatable {
     Catalog? catalog,
     DraftEditorStatus? status,
     DomainError? error,
+    Object? failure,
     Tactic? saved,
   }) => DraftEditorState(
     id: id,
@@ -149,6 +153,7 @@ final class DraftEditorState extends Equatable {
     catalog: catalog ?? this.catalog,
     status: status ?? this.status,
     error: error,
+    failure: failure,
     saved: saved ?? this.saved,
   );
 }

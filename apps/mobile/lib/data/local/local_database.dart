@@ -27,6 +27,14 @@ class SignedInUsers extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+class StoredCatalog extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  TextColumn get contract => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 class Outbox extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get idempotencyKey => text().unique()();
@@ -38,17 +46,18 @@ class Outbox extends Table {
   TextColumn get problem => text().nullable()();
 }
 
-@DriftDatabase(tables: [StoredTactics, StoredTierLists, SignedInUsers, Outbox])
+@DriftDatabase(tables: [StoredTactics, StoredTierLists, SignedInUsers, Outbox, StoredCatalog])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (migrator, from, to) async {
       if (from < 2) await migrator.createTable(outbox);
+      if (from < 3) await migrator.createTable(storedCatalog);
     },
   );
 

@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui/ui.dart';
 
+import '../dependencies.dart';
+
 class DraftEditorScreen extends StatelessWidget {
   const DraftEditorScreen({super.key});
 
@@ -13,9 +15,14 @@ class DraftEditorScreen extends StatelessWidget {
     switch (state) {
       case DraftEditorState(status: DraftEditorStatus.saved, :final saved?):
         context.read<TacticsBloc>().add(TacticSaved(saved));
+        final queued = state.id != null && context.read<AppDependencies>().queuesChanges;
         messenger
           ..clearSnackBars()
-          ..showSnackBar(const SnackBar(content: Text('Nacrt je sačuvan.')));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(queued ? 'Nacrt je sačuvan na telefonu i šalje se na server.' : 'Nacrt je sačuvan.'),
+            ),
+          );
         context.go('/mine');
       case DraftEditorState(status: DraftEditorStatus.deleted, :final id?):
         context.read<TacticsBloc>().add(TacticDeleted(id));
@@ -29,8 +36,8 @@ class DraftEditorScreen extends StatelessWidget {
         context.go('/mine');
       case DraftEditorState(:final error?):
         messenger.showSnackBar(SnackBar(content: Text(error.message)));
-      case DraftEditorState(status: DraftEditorStatus.failed, catalog: _?):
-        messenger.showSnackBar(const SnackBar(content: Text('Izmena nije sačuvana.')));
+      case DraftEditorState(status: DraftEditorStatus.failed, catalog: _?, :final failure):
+        messenger.showSnackBar(SnackBar(content: Text('Izmena nije sačuvana. ${failureMessage(failure)}')));
       case _:
     }
   }
@@ -84,14 +91,21 @@ class DraftEditorScreen extends StatelessWidget {
               null => const LoadingView(),
               final catalog => _Editor(state: state, catalog: catalog),
             },
-            bottomNavigationBar: SafeArea(
-              minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: FilledButton(
-                onPressed: saving || state.catalog == null ? null : () => bloc.add(const DraftEditorSubmitted()),
-                child: saving
-                    ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                    : const Text('Sačuvaj'),
-              ),
+            bottomNavigationBar: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const FreshnessBar(),
+                SafeArea(
+                  minimum: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  child: FilledButton(
+                    onPressed: saving || state.catalog == null ? null : () => bloc.add(const DraftEditorSubmitted()),
+                    child: saving
+                        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                        : const Text('Sačuvaj'),
+                  ),
+                ),
+              ],
             ),
           ),
         );

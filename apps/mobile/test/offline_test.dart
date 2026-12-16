@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:domain/domain.dart';
@@ -6,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/data/fake_tactics.dart';
 import 'package:mobile/data/local/local_database.dart';
+import 'package:mobile/data/local_first_catalog.dart';
 import 'package:mobile/data/local_first_sessions.dart';
 import 'package:mobile/data/local_first_tactics.dart';
 import 'package:mobile/dependencies.dart';
@@ -37,9 +39,10 @@ final class FakeServerSessions implements SessionRepository {
 }
 
 final class FakeServerChanges implements TacticChangeSender {
-  FakeServerChanges(this.server);
+  FakeServerChanges(this.server, {required this.answeredAt});
 
   final FakeTactics server;
+  final DateTime answeredAt;
   RepositoryFailure? down;
   final attempts = <String>[];
 
@@ -55,8 +58,17 @@ final class FakeServerChanges implements TacticChangeSender {
     final current = await server.find(tactic.id);
     if (current == null) return const Failure(NotFound());
     if (sameIntent(current, tactic)) return Success(current);
-    return server.save(tactic, from: from, version: version);
+    return server.save(
+      tactic.copyWith(updatedAt: answeredAt),
+      from: from,
+      version: version,
+    );
   }
+}
+
+final class UnreachableCatalog implements CatalogRepository {
+  @override
+  Future<Catalog> catalog() async => throw const RepositoryException('down', failure: RepositoryFailure.unreachable);
 }
 
 const version1 = [
@@ -77,15 +89,20 @@ void main() {
   late FakeServerChanges changes;
   late LocalFirstTactics tactics;
 
-  LocalFirstTactics tacticsOver(FakeTactics remote) =>
-      LocalFirstTactics(remote: remote, sender: changes, database: database, clock: clock);
+  LocalFirstTactics tacticsOver(FakeTactics remote) => LocalFirstTactics(
+    remote: remote,
+    sender: changes,
+    catalog: LocalFirstCatalog(remote: remote, database: database),
+    database: database,
+    clock: clock,
+  );
 
   setUp(() async {
     database = LocalDatabase(NativeDatabase.memory());
     server = FakeServerSessions();
     sessions = LocalFirstSessions(remote: server, database: database);
     remote = FakeTactics(clock: clock, latency: Duration.zero);
-    changes = FakeServerChanges(remote);
+    changes = FakeServerChanges(remote, answeredAt: now.add(const Duration(minutes: 1)));
     tactics = tacticsOver(remote);
     await sessions.logIn(username: 'marko', password: 'tft-demo');
   });
@@ -243,5 +260,62 @@ void main() {
 
     expect(await old.select(old.storedTactics).get(), hasLength(1));
     expect(await old.select(old.outbox).get(), isEmpty);
+    expect(await old.select(old.storedCatalog).get(), isEmpty);
+  });
+
+  Future<Tactic> draftOffline() async {
+    await tactics.refresh();
+    changes.down = RepositoryFailure.unreachable;
+    return (await stored()).tactics.firstWhere((t) => t.authorId == AppDependencies.marko.id && t.status is Draft);
+  }
+
+  Future<Tactic> edit(Tactic draft, String title, {required DateTime basedOn}) async {
+    final saved = await SaveDraft(tactics: tactics, clock: clock)(
+      id: draft.id,
+      basedOn: basedOn,
+      by: AppDependencies.marko,
+      title: title,
+      variants: draft.variants,
+    );
+    return saved.valueOrNull!;
+  }
+
+  test('two edits of a draft made without network reach the server in order', () async {
+    final draft = await draftOffline();
+    final first = await edit(draft, 'Prva izmena', basedOn: draft.updatedAt);
+    await edit(draft, 'Druga izmena', basedOn: first.updatedAt);
+    expect((await stored()).pending, {draft.id});
+
+    changes.down = null;
+    await tactics.refresh();
+
+    expect((await remote.find(draft.id))!.title, 'Druga izmena');
+    expect(changes.attempts.toSet(), hasLength(2));
+    expect((await stored()).pending, isEmpty);
+    expect((await stored()).tactics.firstWhere((t) => t.id == draft.id).title, 'Druga izmena');
+  });
+
+  test('an edit made on a draft that changed meanwhile is refused and the server draft comes back', () async {
+    final draft = await draftOffline();
+    await edit(draft, 'Na telefonu', basedOn: draft.updatedAt);
+    await remote.save(
+      draft.copyWith(title: 'Na serveru', updatedAt: now.add(const Duration(hours: 1))),
+      from: draft.status,
+      version: draft.updatedAt,
+    );
+
+    changes.down = null;
+    await tactics.refresh();
+
+    final refused = await database.select(database.outbox).getSingle();
+    expect((jsonDecode(refused.problem!) as Map)['code'], 'edited-meanwhile');
+    expect((await stored()).pending, isEmpty);
+    expect((await stored()).tactics.firstWhere((t) => t.id == draft.id).title, 'Na serveru');
+  });
+
+  test('a refresh keeps the catalog, so the draft editor opens without network', () async {
+    await tactics.refresh();
+    final offline = await LocalFirstCatalog(remote: UnreachableCatalog(), database: database).catalog();
+    expect(offline, await remote.catalog());
   });
 }

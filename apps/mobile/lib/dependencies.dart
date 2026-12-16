@@ -5,6 +5,7 @@ import 'package:use_cases/use_cases.dart';
 import 'data/fake_sessions.dart';
 import 'data/fake_tactics.dart';
 import 'data/local/local_database.dart';
+import 'data/local_first_catalog.dart';
 import 'data/local_first_sessions.dart';
 import 'data/local_first_tactics.dart';
 
@@ -38,12 +39,19 @@ final class AppDependencies {
   }) {
     final api = ApiClient(baseUri: baseUri, tokens: tokens);
     final remote = HttpTacticRepository(api);
-    final tactics = LocalFirstTactics(remote: remote, sender: remote, database: database, clock: clock);
+    final catalog = LocalFirstCatalog(remote: HttpCatalogRepository(api), database: database);
+    final tactics = LocalFirstTactics(
+      remote: remote,
+      sender: remote,
+      catalog: catalog,
+      database: database,
+      clock: clock,
+    );
     return AppDependencies(
       clock: clock,
       feed: tactics,
       tactics: tactics,
-      catalog: HttpCatalogRepository(api),
+      catalog: catalog,
       sessions: LocalFirstSessions(remote: HttpSessionRepository(api), database: database),
       queuesChanges: true,
     );
