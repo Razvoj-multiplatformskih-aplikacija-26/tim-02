@@ -58,6 +58,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
             selectedId: current.selectedId,
             refreshedAt: current.refreshedAt,
             refreshFailure: current.refreshFailure,
+            pending: current.pending,
           ),
         );
       }
@@ -79,6 +80,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
             selectedId: current.selectedId == event.id ? null : current.selectedId,
             refreshedAt: current.refreshedAt,
             refreshFailure: current.refreshFailure,
+            pending: current.pending,
           ),
         );
       }
@@ -196,6 +198,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
         TacticsFailure(:final cause) => cause,
         _ => null,
       },
+      pending: snapshot.pending,
     );
   }
 

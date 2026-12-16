@@ -10,6 +10,28 @@ extension TacticStatusLabel on TacticStatus {
   };
 }
 
+class PendingBadge extends StatelessWidget {
+  const PendingBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: scheme.tertiaryContainer, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.schedule, size: 16, color: scheme.onTertiaryContainer),
+          const SizedBox(width: 6),
+          Text('Čeka slanje', style: theme.textTheme.labelMedium?.copyWith(color: scheme.onTertiaryContainer)),
+        ],
+      ),
+    );
+  }
+}
+
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status});
 

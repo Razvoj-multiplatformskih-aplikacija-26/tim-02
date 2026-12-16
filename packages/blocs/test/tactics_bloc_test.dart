@@ -398,6 +398,22 @@ void main() {
   );
 
   blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc shows which tactics still wait to be sent',
+    build: () => blocWith(FakeTactics(), feed: StoredFeed(stored = StreamController())),
+    act: (bloc) => stored.add(
+      TacticsSnapshot(
+        tactics: [tactic('t-1', marko, Archived(at: now))],
+        tierList: const TierList(patch: PatchId('18.5c'), placements: []),
+        refreshedAt: now,
+        pending: const {TacticId('t-1')},
+      ),
+    ),
+    expect: () => [
+      isA<TacticsLoaded>().having((s) => s.pending, 'pending', {const TacticId('t-1')}),
+    ],
+  );
+
+  blocTest<TacticsBloc, TacticsState>(
     'TacticsBloc refreshes on its own while it is open',
     build: () => blocWith(source = FakeTactics(), refreshEvery: const Duration(milliseconds: 10)),
     act: (bloc) async {

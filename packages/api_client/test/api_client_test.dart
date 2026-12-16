@@ -83,6 +83,28 @@ void main() {
     ]);
   });
 
+  test('a queued change carries its key, and a server still running it asks to try again later', () async {
+    final keys = <String?>[];
+    final server = MockClient((request) async {
+      keys.add(request.headers[ApiHeaders.idempotencyKey]);
+      if (keys.length == 1) {
+        return problem(const ProblemDto(status: 409, code: ErrorCodes.idempotencyKeyInUse, title: 'Running'));
+      }
+      return http.Response(jsonEncode(published.toDto().toJson()), 200, headers: {'content-type': 'application/json'});
+    });
+    final tactics = HttpTacticRepository(apiOver(server));
+    final archived = published.copyWith(status: Archived(at: DateTime.utc(2026, 12, 14)));
+    Future<Result<Tactic>> send() =>
+        tactics.send(archived, from: published.status, version: published.updatedAt, idempotencyKey: 'key-1');
+
+    await expectLater(
+      send(),
+      throwsA(isA<RepositoryException>().having((e) => e.failure, 'failure', RepositoryFailure.unavailable)),
+    );
+    expect(await send(), isA<Success<Tactic>>());
+    expect(keys, ['key-1', 'key-1']);
+  });
+
   test('a server that cannot be reached becomes a RepositoryException the screens can explain', () async {
     final server = MockClient((request) async => throw http.ClientException('Connection refused', request.url));
 
@@ -119,6 +141,34 @@ void main() {
     );
     await expired;
     expect(await tokens.read(), isNull);
+  });
+
+  test('an expiry answered to an older login leaves the newer login alone', () async {
+    final tokens = MemoryTokenStore();
+    await tokens.write('token-of-marko');
+    final server = MockClient((request) async {
+      await tokens.write('token-of-petar');
+      return problem(const ProblemDto(status: 401, code: ErrorCodes.sessionExpired, title: 'Session expired'));
+    });
+
+    await expectLater(HttpTacticRepository(apiOver(server, tokens: tokens)).all(), throwsA(isA<RepositoryException>()));
+    expect(await tokens.read(), 'token-of-petar');
+  });
+
+  test('a 4xx without a problem is refused, while 408 and 429 ask to try again later', () async {
+    Future<RepositoryFailure?> failureFor(int status) async {
+      try {
+        await HttpTacticRepository(apiOver(MockClient((request) async => http.Response('', status)))).all();
+        return null;
+      } on RepositoryException catch (error) {
+        return error.failure;
+      }
+    }
+
+    expect(await failureFor(404), RepositoryFailure.refused);
+    expect(await failureFor(408), RepositoryFailure.unavailable);
+    expect(await failureFor(429), RepositoryFailure.unavailable);
+    expect(await failureFor(503), RepositoryFailure.serverError);
   });
 
   test('a wrong password is no session, and a good one keeps the token for the next calls', () async {

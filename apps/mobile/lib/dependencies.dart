@@ -15,6 +15,7 @@ final class AppDependencies {
     required TacticRepository tactics,
     required CatalogRepository catalog,
     required SessionRepository sessions,
+    this.queuesChanges = false,
     this.fakeTactics,
     this.fakeSessions,
   }) : watchTactics = WatchTactics(feed: feed),
@@ -36,13 +37,15 @@ final class AppDependencies {
     Clock clock = const SystemClock(),
   }) {
     final api = ApiClient(baseUri: baseUri, tokens: tokens);
-    final tactics = LocalFirstTactics(remote: HttpTacticRepository(api), database: database, clock: clock);
+    final remote = HttpTacticRepository(api);
+    final tactics = LocalFirstTactics(remote: remote, sender: remote, database: database, clock: clock);
     return AppDependencies(
       clock: clock,
       feed: tactics,
       tactics: tactics,
       catalog: HttpCatalogRepository(api),
       sessions: LocalFirstSessions(remote: HttpSessionRepository(api), database: database),
+      queuesChanges: true,
     );
   }
 
@@ -63,6 +66,7 @@ final class AppDependencies {
   static const marko = User(id: UserId('u-marko'), name: 'Marko', role: Role.creator);
 
   final Clock clock;
+  final bool queuesChanges;
   final WatchTactics watchTactics;
   final RefreshTactics refreshTactics;
   final ChangeTacticStatus changeTacticStatus;

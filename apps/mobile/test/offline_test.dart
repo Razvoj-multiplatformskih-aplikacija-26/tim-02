@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:domain/domain.dart';
 import 'package:drift/native.dart';
@@ -35,6 +36,36 @@ final class FakeServerSessions implements SessionRepository {
   Stream<void> get expirations => _expirations.stream;
 }
 
+final class FakeServerChanges implements TacticChangeSender {
+  FakeServerChanges(this.server);
+
+  final FakeTactics server;
+  RepositoryFailure? down;
+  final attempts = <String>[];
+
+  @override
+  Future<Result<Tactic>> send(
+    Tactic tactic, {
+    required TacticStatus from,
+    required DateTime version,
+    required String idempotencyKey,
+  }) async {
+    attempts.add(idempotencyKey);
+    if (down case final failure?) throw RepositoryException('down', failure: failure);
+    final current = await server.find(tactic.id);
+    if (current == null) return const Failure(NotFound());
+    if (sameIntent(current, tactic)) return Success(current);
+    return server.save(tactic, from: from, version: version);
+  }
+}
+
+const version1 = [
+  'CREATE TABLE "stored_tactics" ("id" TEXT NOT NULL, "contract" TEXT NOT NULL, PRIMARY KEY ("id"))',
+  'CREATE TABLE "stored_tier_lists" ("patch" TEXT NOT NULL, "contract" TEXT NOT NULL, "refreshed_at" TEXT NOT NULL, '
+      'PRIMARY KEY ("patch"))',
+  'CREATE TABLE "signed_in_users" ("id" TEXT NOT NULL, "contract" TEXT NOT NULL, PRIMARY KEY ("id"))',
+];
+
 void main() {
   final now = DateTime.utc(2026, 12, 14, 13, 32);
   final clock = FixedClock(now);
@@ -43,14 +74,19 @@ void main() {
   late FakeServerSessions server;
   late LocalFirstSessions sessions;
   late FakeTactics remote;
+  late FakeServerChanges changes;
   late LocalFirstTactics tactics;
+
+  LocalFirstTactics tacticsOver(FakeTactics remote) =>
+      LocalFirstTactics(remote: remote, sender: changes, database: database, clock: clock);
 
   setUp(() async {
     database = LocalDatabase(NativeDatabase.memory());
     server = FakeServerSessions();
     sessions = LocalFirstSessions(remote: server, database: database);
     remote = FakeTactics(clock: clock, latency: Duration.zero);
-    tactics = LocalFirstTactics(remote: remote, database: database, clock: clock);
+    changes = FakeServerChanges(remote);
+    tactics = tacticsOver(remote);
     await sessions.logIn(username: 'marko', password: 'tft-demo');
   });
   tearDown(() => database.close());
@@ -116,11 +152,7 @@ void main() {
   });
 
   test('a refresh that answers after a log out does not bring the tactics back', () async {
-    final slow = LocalFirstTactics(
-      remote: FakeTactics(clock: clock, latency: const Duration(milliseconds: 50)),
-      database: database,
-      clock: clock,
-    );
+    final slow = tacticsOver(FakeTactics(clock: clock, latency: const Duration(milliseconds: 50)));
 
     final refresh = slow.refresh();
     await sessions.logOut();
@@ -136,5 +168,80 @@ void main() {
 
     expect(await sessions.current(), isNull);
     expect(await tactics.watch().first, isNotNull);
+  });
+
+  Future<TacticsSnapshot> stored() async => (await tactics.watch().first)!;
+
+  Future<TacticId> archiveOffline() async {
+    await tactics.refresh();
+    final published = (await stored()).tactics.firstWhere(
+      (t) => t.authorId == AppDependencies.marko.id && t.status is Published,
+    );
+    changes.down = RepositoryFailure.unreachable;
+    final archived = await ChangeTacticStatus(tactics: tactics, clock: clock)(
+      id: published.id,
+      action: TacticAction.archive,
+      by: AppDependencies.marko,
+    );
+    expect(archived.isSuccess, isTrue);
+    await tactics.send();
+    return published.id;
+  }
+
+  test('an archive made without network shows at once, waits, and reaches the server once', () async {
+    final id = await archiveOffline();
+    expect((await stored()).pending, {id});
+    expect((await stored()).tactics.firstWhere((t) => t.id == id).status, isA<Archived>());
+    expect((await remote.find(id))!.status, isA<Published>());
+
+    changes.down = RepositoryFailure.serverError;
+    await tactics.refresh();
+    expect((await stored()).tactics.firstWhere((t) => t.id == id).status, isA<Archived>());
+
+    changes.down = null;
+    await tactics.refresh();
+    expect((await remote.find(id))!.status, isA<Archived>());
+    expect((await stored()).pending, isEmpty);
+    expect(changes.attempts.toSet(), hasLength(1));
+  });
+
+  test('the queue survives closing the app and sends with the key it got when the change was made', () async {
+    final file = File('${Directory.systemTemp.createTempSync('outbox').path}/tft_insights.sqlite');
+    await database.close();
+    database = LocalDatabase(NativeDatabase(file));
+    sessions = LocalFirstSessions(remote: server, database: database);
+    await sessions.logIn(username: 'marko', password: 'tft-demo');
+    tactics = tacticsOver(remote);
+    final id = await archiveOffline();
+    final key = (await database.select(database.outbox).getSingle()).idempotencyKey;
+    await database.close();
+
+    database = LocalDatabase(NativeDatabase(file));
+    changes.down = null;
+    tactics = tacticsOver(remote);
+    await tactics.refresh();
+
+    expect((await remote.find(id))!.status, isA<Archived>());
+    expect(changes.attempts.last, key);
+    expect(await database.select(database.outbox).get(), isEmpty);
+  });
+
+  test('a database from before the queue opens with the queue added and the stored tactics kept', () async {
+    final old = LocalDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          for (final statement in version1) {
+            raw.execute(statement);
+          }
+          raw
+            ..execute("INSERT INTO stored_tactics VALUES ('t-01', '{}')")
+            ..execute('PRAGMA user_version = 1');
+        },
+      ),
+    );
+    addTearDown(old.close);
+
+    expect(await old.select(old.storedTactics).get(), hasLength(1));
+    expect(await old.select(old.outbox).get(), isEmpty);
   });
 }

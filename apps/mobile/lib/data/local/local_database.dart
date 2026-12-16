@@ -27,12 +27,30 @@ class SignedInUsers extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [StoredTactics, StoredTierLists, SignedInUsers])
+class Outbox extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get idempotencyKey => text().unique()();
+  TextColumn get authorId => text()();
+  TextColumn get tacticId => text()();
+  TextColumn get change => text()();
+  TextColumn get fromStatus => text()();
+  DateTimeColumn get basedOn => dateTime()();
+  TextColumn get problem => text().nullable()();
+}
+
+@DriftDatabase(tables: [StoredTactics, StoredTierLists, SignedInUsers, Outbox])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) await migrator.createTable(outbox);
+    },
+  );
 
   Future<void> clearCache() => transaction(() async {
     await delete(storedTactics).go();

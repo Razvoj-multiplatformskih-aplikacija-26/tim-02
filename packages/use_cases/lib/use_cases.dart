@@ -10,6 +10,7 @@ export 'src/place_tactic.dart';
 export 'src/ports/catalog_repository.dart';
 export 'src/ports/match_source.dart';
 export 'src/ports/session_repository.dart';
+export 'src/ports/tactic_change_sender.dart';
 export 'src/ports/tactic_repository.dart';
 export 'src/ports/tactics_feed.dart';
 export 'src/repository_exception.dart';

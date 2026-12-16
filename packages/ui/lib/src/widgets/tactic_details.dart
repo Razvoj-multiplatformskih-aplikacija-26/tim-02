@@ -16,6 +16,7 @@ class TacticDetails extends StatelessWidget {
     required this.early,
     required this.onVariantSelected,
     required this.onEarlySelected,
+    this.pending = false,
   });
 
   final Tactic tactic;
@@ -24,6 +25,7 @@ class TacticDetails extends StatelessWidget {
   final bool early;
   final ValueChanged<int> onVariantSelected;
   final ValueChanged<bool> onEarlySelected;
+  final bool pending;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class TacticDetails extends StatelessWidget {
                     runSpacing: 8,
                     children: [
                       if (status is! Published) StatusBadge(status: status),
+                      if (pending) const PendingBadge(),
                       if (tier case final tier?)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

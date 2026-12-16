@@ -21,13 +21,18 @@ class MineScreen extends StatelessWidget {
     return refresh.handled;
   }
 
-  List<Widget> _sections(BuildContext context, List<Tactic> mine) {
+  List<Widget> _sections(BuildContext context, TacticsState state) {
+    final (mine, pending) = switch (state) {
+      TacticsLoaded(:final mine, :final pending) => (mine, pending),
+      _ => (const <Tactic>[], const <TacticId>{}),
+    };
     List<Widget> tactics(Set<TacticStatusKind> kinds) => [
       for (final tactic in mine)
         if (kinds.contains(tactic.status.kind))
           ChampionTile(
             champion: tactic.carry,
             title: tactic.title,
+            pending: pending.contains(tactic.id),
             onOpen: () => context.push(
               tactic.status is Draft ? '/drafts/${tactic.id.value}' : TacticDetailScreen.pathFor(tactic.id),
             ),
@@ -82,7 +87,7 @@ class MineScreen extends StatelessWidget {
                 builder: (context, state) => switch (state) {
                   TacticsFailure(:final cause) => FailureView(cause: cause, onRetry: () => retryTactics(context)),
                   TacticsLoading() => const LoadingView(),
-                  _ => switch (_sections(context, state is TacticsLoaded ? state.mine : const [])) {
+                  _ => switch (_sections(context, state)) {
                     [] => EmptyView(
                       title: archived ? 'Nemate arhiviranih kompozicija.' : 'Još nemate svojih kompozicija.',
                     ),

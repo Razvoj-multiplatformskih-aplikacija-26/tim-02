@@ -44,6 +44,7 @@ final class TacticsLoaded extends TacticsState {
     this.inFlightId,
     this.notice,
     this.refreshFailure,
+    this.pending = const {},
   });
 
   final User? user;
@@ -58,6 +59,7 @@ final class TacticsLoaded extends TacticsState {
   final TacticsNotice? notice;
   final DateTime refreshedAt;
   final Object? refreshFailure;
+  final Set<TacticId> pending;
 
   @override
   List<Object?> get props => [
@@ -73,6 +75,7 @@ final class TacticsLoaded extends TacticsState {
     notice,
     refreshedAt,
     refreshFailure,
+    pending,
   ];
 
   @override
@@ -85,6 +88,7 @@ final class TacticsLoaded extends TacticsState {
     if (inFlightId case final id?) ', in flight ${id.value}',
     if (notice case final notice?) ', ${notice.runtimeType}',
     if (refreshFailure != null) ', refresh failed',
+    if (pending.isNotEmpty) ', ${pending.length} pending',
     ')',
   ].join();
 
@@ -135,6 +139,7 @@ final class TacticsLoaded extends TacticsState {
     selectedId: selectedId,
     refreshedAt: refreshedAt,
     refreshFailure: refreshFailure,
+    pending: pending,
   );
 
   TacticsLoaded withSelection(TacticId? id) => TacticsLoaded(
@@ -148,6 +153,7 @@ final class TacticsLoaded extends TacticsState {
     selectedId: id,
     refreshedAt: refreshedAt,
     refreshFailure: refreshFailure,
+    pending: pending,
   );
 
   TacticsLoaded withTier(Tier? tier) => TacticsLoaded(
@@ -161,6 +167,7 @@ final class TacticsLoaded extends TacticsState {
     selectedId: selectedId,
     refreshedAt: refreshedAt,
     refreshFailure: refreshFailure,
+    pending: pending,
   );
 
   TacticsLoaded withSearch(String search) => TacticsLoaded(
@@ -174,6 +181,7 @@ final class TacticsLoaded extends TacticsState {
     selectedId: selectedId,
     refreshedAt: refreshedAt,
     refreshFailure: refreshFailure,
+    pending: pending,
   );
 
   TacticsLoaded withInFlight(TacticId id) => TacticsLoaded(
@@ -188,6 +196,7 @@ final class TacticsLoaded extends TacticsState {
     inFlightId: id,
     refreshedAt: refreshedAt,
     refreshFailure: refreshFailure,
+    pending: pending,
   );
 
   TacticsLoaded withNotice(TacticsNotice? notice) => TacticsLoaded(
@@ -202,6 +211,7 @@ final class TacticsLoaded extends TacticsState {
     notice: notice,
     refreshedAt: refreshedAt,
     refreshFailure: refreshFailure,
+    pending: pending,
   );
 
   TacticsLoaded withRefreshFailure(Object? failure) => TacticsLoaded(
@@ -217,6 +227,7 @@ final class TacticsLoaded extends TacticsState {
     notice: notice,
     refreshedAt: refreshedAt,
     refreshFailure: failure,
+    pending: pending,
   );
 }
 

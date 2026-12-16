@@ -2,13 +2,21 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 
 import 'champion_hex.dart';
+import 'status_badge.dart';
 
 class ChampionTile extends StatelessWidget {
-  const ChampionTile({super.key, required this.champion, required this.title, required this.onOpen});
+  const ChampionTile({
+    super.key,
+    required this.champion,
+    required this.title,
+    required this.onOpen,
+    this.pending = false,
+  });
 
   final Champion? champion;
   final String title;
   final VoidCallback onOpen;
+  final bool pending;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +40,7 @@ class ChampionTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
+            if (pending) ...[const SizedBox(height: 6), const PendingBadge()],
           ],
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui/ui.dart';
 
+import '../dependencies.dart';
 import 'debug_menu.dart';
 import 'sign_in_screen.dart';
 
@@ -23,6 +24,8 @@ class TacticDetailScreen extends StatelessWidget {
 
   void _showNotice(BuildContext context, TacticsNotice notice) {
     final message = switch (notice) {
+      TacticChanged(action: TacticAction.archive) when context.read<AppDependencies>().queuesChanges =>
+        'Arhiviranje je sačuvano na telefonu i šalje se na server.',
       TacticChanged(:final action) => action.doneMessage,
       TacticRejected(:final error) => error.message,
       TacticPlaced(:final tier) => tierChangedMessage(tier),
@@ -50,6 +53,7 @@ class TacticDetailScreen extends StatelessWidget {
               tier: state.tierList.tierOf(tactic),
               variant: variant,
               early: early,
+              pending: state.pending.contains(tactic.id),
               onVariantSelected: (index) => context.replace(pathFor(id, variant: index, early: early)),
               onEarlySelected: (value) => context.replace(pathFor(id, variant: variant, early: value)),
             ),

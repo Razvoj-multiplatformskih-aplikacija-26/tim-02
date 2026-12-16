@@ -5,7 +5,7 @@ import 'package:use_cases/use_cases.dart';
 
 import 'api_client.dart';
 
-final class HttpTacticRepository implements TacticRepository {
+final class HttpTacticRepository implements TacticRepository, TacticChangeSender {
   const HttpTacticRepository(this._api);
 
   final ApiClient _api;
@@ -33,21 +33,44 @@ final class HttpTacticRepository implements TacticRepository {
   }
 
   @override
-  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version}) async {
+  Future<Result<Tactic>> save(Tactic tactic, {required TacticStatus from, required DateTime version}) async =>
+      resultOf(await _change(tactic, from: from, version: version), _tactic);
+
+  @override
+  Future<Result<Tactic>> send(
+    Tactic tactic, {
+    required TacticStatus from,
+    required DateTime version,
+    required String idempotencyKey,
+  }) async {
+    final headers = {ApiHeaders.idempotencyKey: idempotencyKey};
+    return resultOf(await _change(tactic, from: from, version: version, headers: headers), _tactic);
+  }
+
+  Future<ApiAnswer> _change(
+    Tactic tactic, {
+    required TacticStatus from,
+    required DateTime version,
+    Map<String, String> headers = const {},
+  }) {
     final id = tactic.id.value;
     final change = StatusChangeDto(from: from.kind.name).toJson();
-    final answer = await switch ((from, tactic.status)) {
-      _ when from.kind == tactic.status.kind => _api.put(ApiPaths.tactic(id), body: _changes(tactic, version).toJson()),
-      (Hidden(), Published()) => _api.post(ApiPaths.restoration(id), body: change),
-      (_, Published()) => _api.post(ApiPaths.publication(id), body: change),
+    return switch ((from, tactic.status)) {
+      _ when from.kind == tactic.status.kind => _api.put(
+        ApiPaths.tactic(id),
+        body: _changes(tactic, version).toJson(),
+        headers: headers,
+      ),
+      (Hidden(), Published()) => _api.post(ApiPaths.restoration(id), body: change, headers: headers),
+      (_, Published()) => _api.post(ApiPaths.publication(id), body: change, headers: headers),
       (_, Hidden(:final reason)) => _api.post(
         ApiPaths.hiding(id),
         body: HideDto(reason: reason.text, from: from.kind.name).toJson(),
+        headers: headers,
       ),
-      (_, Archived()) => _api.post(ApiPaths.archive(id), body: change),
+      (_, Archived()) => _api.post(ApiPaths.archive(id), body: change, headers: headers),
       (_, Draft()) => throw ArgumentError.value(tactic, 'tactic', 'A tactic never goes back to a draft'),
     };
-    return resultOf(answer, _tactic);
   }
 
   @override

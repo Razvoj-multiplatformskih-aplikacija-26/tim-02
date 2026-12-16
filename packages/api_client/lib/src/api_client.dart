@@ -53,18 +53,26 @@ final class ApiClient {
 
   Future<ApiAnswer> get(String path, {Map<String, String>? query}) => _send('GET', path, query: query);
 
-  Future<ApiAnswer> post(String path, {Map<String, Object?>? body}) => _send('POST', path, body: body);
+  Future<ApiAnswer> post(String path, {Map<String, Object?>? body, Map<String, String> headers = const {}}) =>
+      _send('POST', path, body: body, headers: headers);
 
-  Future<ApiAnswer> put(String path, {Map<String, Object?>? body}) => _send('PUT', path, body: body);
+  Future<ApiAnswer> put(String path, {Map<String, Object?>? body, Map<String, String> headers = const {}}) =>
+      _send('PUT', path, body: body, headers: headers);
 
   Future<ApiAnswer> delete(String path) => _send('DELETE', path);
 
-  Future<ApiAnswer> _send(String method, String path, {Map<String, String>? query, Map<String, Object?>? body}) async {
+  Future<ApiAnswer> _send(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, Object?>? body,
+    Map<String, String> headers = const {},
+  }) async {
     final request = http.Request(method, baseUri.replace(path: path, queryParameters: query))
+      ..headers.addAll(headers)
       ..headers['Accept'] = 'application/json';
-    if (!keepsSessionInCookie) {
-      if (await tokens.read() case final token?) request.headers['Authorization'] = 'Bearer $token';
-    }
+    final token = keepsSessionInCookie ? null : await tokens.read();
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) {
       request
         ..headers['Content-Type'] = 'application/json'
@@ -78,26 +86,37 @@ final class ApiClient {
     } on TimeoutException catch (cause) {
       throw RepositoryException('Server did not answer', failure: RepositoryFailure.unreachable, cause: cause);
     }
-    return _answerOf(response);
+    return _answerOf(response, token);
   }
 
-  Future<ApiAnswer> _answerOf(http.Response response) async {
+  Future<ApiAnswer> _answerOf(http.Response response, String? token) async {
     final status = response.statusCode;
     final json = readJson(() => response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes)));
     if (status >= 200 && status < 300) return ApiAccepted(json);
+    if (status == 408 || status == 429) {
+      throw RepositoryException('Server answered $status', failure: RepositoryFailure.unavailable);
+    }
     if (status >= 400 && status < 500 && json is Map<String, Object?>) {
       final problem = readJson(() => ProblemDto.fromJson(json));
       if (problem.code case ErrorCodes.sessionExpired || ErrorCodes.signInRequired) {
-        await tokens.clear();
-        _expirations.add(null);
+        if (await tokens.read() == token) {
+          await tokens.clear();
+          _expirations.add(null);
+        }
         throw const RepositoryException('Session expired', failure: RepositoryFailure.sessionExpired);
+      }
+      if (problem.code == ErrorCodes.idempotencyKeyInUse) {
+        throw const RepositoryException('The same change is still running', failure: RepositoryFailure.unavailable);
       }
       return switch (problem.toDomainError()) {
         final error? => ApiRejected(error),
         null => ApiRefused(problem),
       };
     }
-    throw RepositoryException('Server answered $status', failure: RepositoryFailure.serverError);
+    throw RepositoryException(
+      'Server answered $status',
+      failure: status < 500 ? RepositoryFailure.refused : RepositoryFailure.serverError,
+    );
   }
 }
 
