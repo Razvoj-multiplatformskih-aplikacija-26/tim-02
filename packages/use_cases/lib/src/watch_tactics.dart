@@ -15,3 +15,11 @@ final class RefreshTactics {
 
   Future<void> call() => feed.refresh();
 }
+
+final class AcknowledgeRejection {
+  const AcknowledgeRejection({required this.feed});
+
+  final TacticsFeed feed;
+
+  Future<void> call(String changeKey) => feed.acknowledge(changeKey);
+}

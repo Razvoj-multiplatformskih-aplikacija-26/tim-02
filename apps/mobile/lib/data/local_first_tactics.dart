@@ -47,6 +47,15 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
               for (final change in queue)
                 if (change.problem == null) TacticId(change.tacticId),
             },
+            rejections: [
+              for (final change in queue)
+                if (change.problem case final problem?)
+                  RejectedChange(
+                    key: change.idempotencyKey,
+                    intended: _tactic(change.change),
+                    reason: ProblemDto.fromJson(_object(problem)).toDomainError(),
+                  ),
+            ],
           ),
         },
       );
@@ -87,6 +96,10 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
     });
     await send();
   }
+
+  @override
+  Future<void> acknowledge(String changeKey) =>
+      (database.delete(database.outbox)..where((o) => o.idempotencyKey.equals(changeKey) & o.problem.isNotNull())).go();
 
   @override
   Future<List<Tactic>> all() async => [

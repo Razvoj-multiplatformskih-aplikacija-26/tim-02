@@ -32,6 +32,7 @@ class _TftInsightsAppState extends State<TftInsightsApp> {
     refreshTactics: widget.dependencies.refreshTactics,
     changeStatus: widget.dependencies.changeTacticStatus,
     placeTactic: widget.dependencies.placeTactic,
+    acknowledgeRejection: widget.dependencies.acknowledgeRejection,
     clock: widget.dependencies.clock,
     refreshEvery: const Duration(seconds: 30),
   );

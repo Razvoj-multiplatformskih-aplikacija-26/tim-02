@@ -28,6 +28,7 @@ void main() {
     return TacticsBloc(
       watchTactics: WatchTactics(feed: feed),
       refreshTactics: RefreshTactics(feed: feed),
+      acknowledgeRejection: AcknowledgeRejection(feed: feed),
       changeStatus: ChangeTacticStatus(tactics: tactics, clock: FixedClock(now)),
       placeTactic: PlaceTactic(tactics: tactics),
       clock: FixedClock(now),
@@ -413,6 +414,35 @@ void main() {
     ],
   );
 
+  late StoredFeed refused;
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc shows why the server refused a change until U redu',
+    build: () => blocWith(FakeTactics(), feed: refused = StoredFeed(StreamController())),
+    act: (bloc) async {
+      refused.snapshots.add(
+        TacticsSnapshot(
+          tactics: [tactic('t-1', marko, Published(at: now))],
+          tierList: const TierList(patch: PatchId('18.5c'), placements: []),
+          refreshedAt: now,
+          rejections: [
+            RejectedChange(
+              key: 'key-1',
+              intended: tactic('t-1', marko, Archived(at: now)),
+              reason: InvalidTransition(
+                from: Hidden(reason: HideReason.parse('Kopija tuđe taktike').valueOrNull!, by: ana.id, at: now),
+                to: Archived(at: now),
+              ),
+            ),
+          ],
+        ),
+      );
+      await bloc.stream.firstWhere((s) => s is TacticsLoaded);
+      bloc.add(const TacticRejectionAcknowledged('key-1'));
+    },
+    expect: () => [isA<TacticsLoaded>().having((s) => s.rejections.single.key, 'key', 'key-1')],
+    verify: (_) => expect(refused.acknowledged, ['key-1']),
+  );
+
   blocTest<TacticsBloc, TacticsState>(
     'TacticsBloc refreshes on its own while it is open',
     build: () => blocWith(source = FakeTactics(), refreshEvery: const Duration(milliseconds: 10)),
@@ -430,10 +460,14 @@ final class StoredFeed implements TacticsFeed {
   StoredFeed(this.snapshots);
 
   final StreamController<TacticsSnapshot?> snapshots;
+  final acknowledged = <String>[];
 
   @override
   Stream<TacticsSnapshot?> watch() => snapshots.stream;
 
   @override
   Future<void> refresh() async {}
+
+  @override
+  Future<void> acknowledge(String changeKey) async => acknowledged.add(changeKey);
 }

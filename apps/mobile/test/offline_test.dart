@@ -318,4 +318,46 @@ void main() {
     final offline = await LocalFirstCatalog(remote: UnreachableCatalog(), database: database).catalog();
     expect(offline, await remote.catalog());
   });
+
+  test(
+    'a refused archive is not sent again, brings the server state back and waits for U redu after a restart',
+    () async {
+      final file = File('${Directory.systemTemp.createTempSync('refused').path}/tft_insights.sqlite');
+      await database.close();
+      database = LocalDatabase(NativeDatabase(file));
+      sessions = LocalFirstSessions(remote: server, database: database);
+      await sessions.logIn(username: 'marko', password: 'tft-demo');
+      tactics = tacticsOver(remote);
+      final id = await archiveOffline();
+      final published = (await remote.find(id))!;
+      final hidden = Hidden(
+        reason: HideReason.parse('Kopija tuđe taktike').valueOrNull!,
+        by: const UserId('u-ana'),
+        at: now,
+      );
+      await remote.save(
+        published.copyWith(status: hidden),
+        from: published.status,
+        version: published.updatedAt,
+      );
+      final attempts = changes.attempts.length;
+
+      changes.down = null;
+      await tactics.refresh();
+      await tactics.refresh();
+
+      expect(changes.attempts, hasLength(attempts + 1));
+      final rejection = (await stored()).rejections.single;
+      expect(rejection.reason, InvalidTransition(from: hidden, to: rejection.intended.status));
+      expect((await stored()).pending, isEmpty);
+      expect((await stored()).tactics.firstWhere((t) => t.id == id).status, hidden);
+      await database.close();
+
+      database = LocalDatabase(NativeDatabase(file));
+      tactics = tacticsOver(remote);
+      expect((await stored()).rejections.single, rejection);
+      await tactics.acknowledge(rejection.key);
+      expect((await stored()).rejections, isEmpty);
+    },
+  );
 }

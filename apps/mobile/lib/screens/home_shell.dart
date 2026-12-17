@@ -19,6 +19,7 @@ class HomeShell extends StatelessWidget {
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const RejectedChanges(),
             const FreshnessBar(),
             NavigationBar(
               selectedIndex: shell.currentIndex,

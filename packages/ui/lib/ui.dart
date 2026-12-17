@@ -14,6 +14,7 @@ export 'src/widgets/freshness_bar.dart';
 export 'src/widgets/item_icon.dart';
 export 'src/widgets/lineup_board.dart';
 export 'src/widgets/login_screen.dart';
+export 'src/widgets/rejected_changes.dart';
 export 'src/widgets/state_views.dart';
 export 'src/widgets/status_badge.dart';
 export 'src/widgets/tactic_details.dart';

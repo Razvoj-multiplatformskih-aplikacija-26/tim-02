@@ -21,6 +21,7 @@ final class AppDependencies {
     this.fakeSessions,
   }) : watchTactics = WatchTactics(feed: feed),
        refreshTactics = RefreshTactics(feed: feed),
+       acknowledgeRejection = AcknowledgeRejection(feed: feed),
        changeTacticStatus = ChangeTacticStatus(tactics: tactics, clock: clock),
        placeTactic = PlaceTactic(tactics: tactics),
        getCatalog = GetCatalog(catalog: catalog),
@@ -77,6 +78,7 @@ final class AppDependencies {
   final bool queuesChanges;
   final WatchTactics watchTactics;
   final RefreshTactics refreshTactics;
+  final AcknowledgeRejection acknowledgeRejection;
   final ChangeTacticStatus changeTacticStatus;
   final PlaceTactic placeTactic;
   final GetCatalog getCatalog;

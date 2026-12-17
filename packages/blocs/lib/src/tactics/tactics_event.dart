@@ -88,3 +88,9 @@ final class TacticTierChanged extends TacticsEvent {
 final class TacticsNoticeAcknowledged extends TacticsEvent {
   const TacticsNoticeAcknowledged();
 }
+
+final class TacticRejectionAcknowledged extends TacticsEvent {
+  const TacticRejectionAcknowledged(this.changeKey);
+
+  final String changeKey;
+}

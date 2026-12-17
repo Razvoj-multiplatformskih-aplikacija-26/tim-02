@@ -15,6 +15,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     required this.changeStatus,
     required this.placeTactic,
     required this.clock,
+    this.acknowledgeRejection,
     this._user,
     Duration? refreshEvery,
   }) : super(const TacticsLoading()) {
@@ -24,6 +25,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
       _snapshot = event.snapshot;
       emit(_shown());
     });
+    on<TacticRejectionAcknowledged>((event, emit) => acknowledgeRejection?.call(event.changeKey));
     on<TacticsUserChanged>((event, emit) async {
       _user = event.user;
       emit(_shown());
@@ -59,6 +61,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
             refreshedAt: current.refreshedAt,
             refreshFailure: current.refreshFailure,
             pending: current.pending,
+            rejections: current.rejections,
           ),
         );
       }
@@ -81,6 +84,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
             refreshedAt: current.refreshedAt,
             refreshFailure: current.refreshFailure,
             pending: current.pending,
+            rejections: current.rejections,
           ),
         );
       }
@@ -136,6 +140,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
   final RefreshTactics refreshTactics;
   final ChangeTacticStatus changeStatus;
   final PlaceTactic placeTactic;
+  final AcknowledgeRejection? acknowledgeRejection;
   final Clock clock;
   User? _user;
   TacticsSnapshot? _snapshot;
@@ -199,6 +204,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
         _ => null,
       },
       pending: snapshot.pending,
+      rejections: snapshot.rejections,
     );
   }
 

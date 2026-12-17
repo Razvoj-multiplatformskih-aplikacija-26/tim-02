@@ -20,4 +20,7 @@ final class OnlineTacticsFeed implements TacticsFeed {
     final tierList = await tactics.currentTierList();
     _snapshots.add(TacticsSnapshot(tactics: all, tierList: tierList, refreshedAt: clock.now()));
   }
+
+  @override
+  Future<void> acknowledge(String changeKey) async {}
 }
