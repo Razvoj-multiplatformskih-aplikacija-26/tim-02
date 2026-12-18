@@ -1,4 +1,5 @@
 import 'package:blocs/blocs.dart';
+import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -35,14 +36,21 @@ class AccountButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (context.watch<SessionBloc>().state) {
-      SignedIn(:final user) => AccountMenu(
-        user: user,
-        onLogOut: () => context.read<SessionBloc>().add(const SessionLogOutRequested()),
-      ),
+      SignedIn(:final user) => AccountMenu(user: user, onLogOut: () => _logOut(context, user)),
       SignedOut() => TextButton(onPressed: () => signIn(context), child: const Text('Prijavi se')),
       SessionUnknown() => const SizedBox.shrink(),
     };
   }
+}
+
+Future<void> _logOut(BuildContext context, User user) async {
+  final session = context.read<SessionBloc>();
+  final waiting = switch (context.read<TacticsBloc>().state) {
+    TacticsLoaded(:final pending) => pending.isNotEmpty,
+    _ => false,
+  };
+  if (waiting && !await confirmLogOut(context, user)) return;
+  session.add(const SessionLogOutRequested());
 }
 
 void retryTactics(BuildContext context) {

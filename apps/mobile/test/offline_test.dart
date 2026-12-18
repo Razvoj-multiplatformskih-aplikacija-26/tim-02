@@ -313,6 +313,36 @@ void main() {
     expect((await stored()).tactics.firstWhere((t) => t.id == draft.id).title, 'Na serveru');
   });
 
+  test('an edit made on a version the queue has since sent is based on the server answer', () async {
+    final draft = await draftOffline();
+    final first = await edit(draft, 'Prva izmena', basedOn: draft.updatedAt);
+    changes.down = null;
+    await tactics.send();
+    await edit(draft, 'Druga izmena', basedOn: first.updatedAt);
+    await tactics.send();
+
+    expect(await database.select(database.outbox).get(), isEmpty);
+    expect((await remote.find(draft.id))!.title, 'Druga izmena');
+  });
+
+  test('deleting a draft drops its edits that wait', () async {
+    final draft = await draftOffline();
+    await edit(draft, 'Prva izmena', basedOn: draft.updatedAt);
+
+    expect((await tactics.delete(draft.id)).isSuccess, isTrue);
+    expect(await database.select(database.outbox).get(), isEmpty);
+  });
+
+  test('a change waiting through a log out shows again when its author signs back in', () async {
+    final id = await archiveOffline();
+    await sessions.logOut();
+    await sessions.logIn(username: 'marko', password: 'tft-demo');
+    await tactics.refresh();
+
+    expect((await stored()).pending, {id});
+    expect((await stored()).tactics.firstWhere((t) => t.id == id).status, isA<Archived>());
+  });
+
   test('a refresh keeps the catalog, so the draft editor opens without network', () async {
     await tactics.refresh();
     final offline = await LocalFirstCatalog(remote: UnreachableCatalog(), database: database).catalog();
@@ -358,6 +388,37 @@ void main() {
       expect((await stored()).rejections.single, rejection);
       await tactics.acknowledge(rejection.key);
       expect((await stored()).rejections, isEmpty);
+    },
+  );
+
+  test(
+    'changes waiting through a log out or an expiry are not shown to or sent by another user, only by their author',
+    () async {
+      final id = await archiveOffline();
+      final attempts = changes.attempts.length;
+      changes.down = null;
+
+      final reported = sessions.expirations.first;
+      server.expire();
+      await reported;
+      await tactics.send();
+      await sessions.logIn(username: 'marko', password: 'tft-demo');
+      await sessions.logOut();
+      expect(await database.select(database.outbox).get(), hasLength(1));
+
+      server.user = const User(id: UserId('u-petar'), name: 'Petar', role: Role.user);
+      await sessions.logIn(username: 'korisnik1', password: 'tft-demo');
+      await tactics.refresh();
+      expect((await stored()).pending, isEmpty);
+      expect(changes.attempts, hasLength(attempts));
+      expect((await remote.find(id))!.status, isA<Published>());
+
+      await sessions.logOut();
+      server.user = AppDependencies.marko;
+      await sessions.logIn(username: 'marko', password: 'tft-demo');
+      await tactics.refresh();
+      expect((await remote.find(id))!.status, isA<Archived>());
+      expect(await database.select(database.outbox).get(), isEmpty);
     },
   );
 }

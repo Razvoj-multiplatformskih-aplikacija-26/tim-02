@@ -41,3 +41,20 @@ class AccountMenu extends StatelessWidget {
     );
   }
 }
+
+Future<bool> confirmLogOut(BuildContext context, User user) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog.adaptive(
+      title: const Text('Odjaviti se?'),
+      content: Text(
+        'Imate izmene koje čekaju slanje. Ostaju na telefonu i šalju se kada se ponovo prijavite kao ${user.name}.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Odustani')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Odjavi se')),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}

@@ -29,6 +29,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
   final Random _random;
   Future<void>? _sending;
   var _sendAgain = false;
+  final _answers = <({String id, DateTime made, DateTime answered})>[];
 
   @override
   Stream<TacticsSnapshot?> watch() => database
@@ -71,18 +72,27 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
   @override
   Future<void> refresh() async {
     final user = await _signedInId();
+    final since = _answers.length;
     final tactics = await remote.all();
     final tierList = await remote.currentTierList();
     await catalog.catalog();
     await database.transaction(() async {
       if (await _signedInId() != user) return;
-      final waiting = await _waiting();
-      await (database.delete(database.storedTactics)..where((t) => t.id.isNotIn(waiting))).go();
-      await database.batch(
-        (batch) => batch.insertAll(database.storedTactics, [
-          for (final tactic in tactics) _row(tactic),
-        ], mode: InsertMode.insertOrIgnore),
-      );
+      final queued = [
+        for (final change in await _queue().get())
+          if (change.problem == null) change,
+      ];
+      final kept = {for (final change in queued) change.tacticId, for (final answer in _answers.skip(since)) answer.id};
+      await (database.delete(database.storedTactics)..where((t) => t.id.isNotIn(kept))).go();
+      await database.batch((batch) {
+        batch
+          ..insertAll(database.storedTactics, [
+            for (final change in queued) StoredTacticsCompanion.insert(id: change.tacticId, contract: change.change),
+          ], mode: InsertMode.insertOrReplace)
+          ..insertAll(database.storedTactics, [
+            for (final tactic in tactics) _row(tactic),
+          ], mode: InsertMode.insertOrIgnore);
+      });
       await database.delete(database.storedTierLists).go();
       await database
           .into(database.storedTierLists)
@@ -144,7 +154,8 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
               tacticId: tactic.id.value,
               change: jsonEncode(tactic.toDto().toJson()),
               fromStatus: jsonEncode(from.toDto().toJson()),
-              basedOn: version,
+              basedOn:
+                  _answers.where((a) => a.id == tactic.id.value && a.made == version).lastOrNull?.answered ?? version,
             ),
           );
     });
@@ -155,7 +166,12 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
   @override
   Future<Result<TacticId>> delete(TacticId id) async {
     final result = await remote.delete(id);
-    if (result.isSuccess) await (database.delete(database.storedTactics)..where((t) => t.id.equals(id.value))).go();
+    if (result.isSuccess) {
+      await database.transaction(() async {
+        await (database.delete(database.storedTactics)..where((t) => t.id.equals(id.value))).go();
+        await (database.delete(database.outbox)..where((o) => o.tacticId.equals(id.value))).go();
+      });
+    }
     return result;
   }
 
@@ -199,6 +215,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
     }
     switch (answer) {
       case Success(value: final tactic):
+        _answers.add((id: tactic.id.value, made: _tactic(next.change).updatedAt, answered: tactic.updatedAt));
         await database.transaction(() async {
           await (database.delete(database.outbox)..where((o) => o.id.equals(next.id))).go();
           await (database.update(
