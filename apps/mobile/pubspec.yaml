@@ -31,6 +31,8 @@ dependencies:
   go_router: 18.0.2
   intl: 0.20.3
   path_provider: 2.1.6
+  screen_awake:
+    path: ../../plugins/screen_awake
   stream_transform: 2.1.2
   ui:
     path: ../../packages/ui

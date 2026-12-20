@@ -35,10 +35,13 @@ GoRouter createRouter() {
       ),
       GoRoute(
         path: '/tactics/:id',
-        builder: (context, state) => TacticDetailScreen(
-          id: TacticId(state.pathParameters['id']!),
-          variant: int.tryParse(state.uri.queryParameters['variant'] ?? '') ?? 0,
-          early: state.uri.queryParameters['early'] == '1',
+        builder: (context, state) => BlocProvider(
+          create: (_) => ScreenAwakeBloc(keepScreenOn: context.read<AppDependencies>().keepScreenOn),
+          child: TacticDetailScreen(
+            id: TacticId(state.pathParameters['id']!),
+            variant: int.tryParse(state.uri.queryParameters['variant'] ?? '') ?? 0,
+            early: state.uri.queryParameters['early'] == '1',
+          ),
         ),
       ),
       GoRoute(

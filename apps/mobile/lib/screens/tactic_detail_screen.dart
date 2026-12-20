@@ -41,7 +41,7 @@ class TacticDetailScreen extends StatelessWidget {
       listenWhen: (previous, current) => current is TacticsLoaded && current.notice != null,
       listener: (context, state) => _showNotice(context, (state as TacticsLoaded).notice!),
       builder: (context, state) => Scaffold(
-        appBar: AppBar(actions: const [if (kDebugMode) DebugMenu(reloads: false)]),
+        appBar: AppBar(actions: const [_KeepScreenOnButton(), if (kDebugMode) DebugMenu(reloads: false)]),
         body: switch (state) {
           TacticsLoading() => const LoadingView(),
           TacticsFailure(:final cause) => FailureView(cause: cause, onRetry: () => retryTactics(context)),
@@ -101,6 +101,26 @@ class TacticDetailScreen extends StatelessWidget {
       );
     }
     return null;
+  }
+}
+
+class _KeepScreenOnButton extends StatelessWidget {
+  const _KeepScreenOnButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<ScreenAwakeBloc>().state;
+    return IconButton(
+      isSelected: state.on,
+      tooltip: state.on ? 'Pusti ekran da se ugasi' : 'Drži ekran uključen',
+      icon: const Icon(Icons.light_mode_outlined),
+      selectedIcon: const Icon(Icons.light_mode),
+      onPressed: state.available
+          ? () => context.read<ScreenAwakeBloc>().add(const ScreenAwakeToggled())
+          : () =>
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Ovaj uređaj ne može da drži ekran uključen.'))),
+    );
   }
 }
 

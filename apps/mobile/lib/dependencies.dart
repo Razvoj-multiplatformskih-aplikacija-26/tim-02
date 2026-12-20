@@ -8,6 +8,7 @@ import 'data/local/local_database.dart';
 import 'data/local_first_catalog.dart';
 import 'data/local_first_sessions.dart';
 import 'data/local_first_tactics.dart';
+import 'data/plugin_screen_awake.dart';
 
 final class AppDependencies {
   AppDependencies({
@@ -16,6 +17,7 @@ final class AppDependencies {
     required TacticRepository tactics,
     required CatalogRepository catalog,
     required SessionRepository sessions,
+    ScreenAwake? screen,
     this.queuesChanges = false,
     this.fakeTactics,
     this.fakeSessions,
@@ -30,6 +32,7 @@ final class AppDependencies {
        logIn = LogIn(sessions: sessions),
        restoreSession = RestoreSession(sessions: sessions),
        logOut = LogOut(sessions: sessions),
+       keepScreenOn = KeepScreenOn(screen: screen ?? PluginScreenAwake()),
        sessionExpirations = sessions.expirations;
 
   factory AppDependencies.server({
@@ -58,7 +61,12 @@ final class AppDependencies {
     );
   }
 
-  factory AppDependencies.fake({Clock clock = const SystemClock(), Duration? latency, bool signedIn = true}) {
+  factory AppDependencies.fake({
+    Clock clock = const SystemClock(),
+    Duration? latency,
+    bool signedIn = true,
+    ScreenAwake? screen,
+  }) {
     final tactics = latency == null ? FakeTactics(clock: clock) : FakeTactics(clock: clock, latency: latency);
     final sessions = FakeSessions(marko, signedIn: signedIn);
     return AppDependencies(
@@ -69,6 +77,7 @@ final class AppDependencies {
       sessions: sessions,
       fakeTactics: tactics,
       fakeSessions: sessions,
+      screen: screen,
     );
   }
 
@@ -87,6 +96,7 @@ final class AppDependencies {
   final LogIn logIn;
   final RestoreSession restoreSession;
   final LogOut logOut;
+  final KeepScreenOn keepScreenOn;
   final Stream<void> sessionExpirations;
   final FakeTactics? fakeTactics;
   final FakeSessions? fakeSessions;
