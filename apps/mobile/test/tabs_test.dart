@@ -18,6 +18,17 @@ void main() {
     expect(find.text('Ahri Spellweaver'), findsNothing);
   });
 
+  testWidgets('opens the patches of the set from the patch card', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Patch 18.5c'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('PATCHEVI'), findsOneWidget);
+    expect(find.text('PATCH 18.5C'), findsOneWidget);
+    expect(find.text('Bez promena na tier listi.'), findsOneWidget);
+  });
+
   testWidgets('simulates a failed request from the debug menu and retries', (tester) async {
     await pumpApp(tester);
 

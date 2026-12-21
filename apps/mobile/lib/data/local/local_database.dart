@@ -13,6 +13,7 @@ class StoredTactics extends Table {
 class StoredTierLists extends Table {
   TextColumn get patch => text()();
   TextColumn get contract => text()();
+  TextColumn get patches => text().withDefault(const Constant('[]'))();
   DateTimeColumn get refreshedAt => dateTime()();
 
   @override
@@ -51,7 +52,7 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +73,7 @@ class LocalDatabase extends _$LocalDatabase {
         await customStatement("UPDATE stored_catalog SET contract = json_set(contract, '\$.set', '18')");
         await customStatement("UPDATE outbox SET change = json_set(change, '\$.set', '18')");
       }
+      if (from < 5) await migrator.addColumn(storedTierLists, storedTierLists.patches);
     },
   );
 

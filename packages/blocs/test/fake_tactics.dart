@@ -26,6 +26,9 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   Future<TierList> currentTierList() async => tierList;
 
   @override
+  Future<List<Patch>> patches() async => const [];
+
+  @override
   Future<Tactic?> find(TacticId id) async {
     if (failing) throw const RepositoryException('simulated outage');
     return tactics.where((t) => t.id == id).firstOrNull;

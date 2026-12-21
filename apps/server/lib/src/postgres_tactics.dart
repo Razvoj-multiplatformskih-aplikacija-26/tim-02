@@ -21,6 +21,9 @@ final class PostgresTactics implements TacticRepository, CatalogRepository {
   Future<TierList> currentTierList() => _store.tierList();
 
   @override
+  Future<List<Patch>> patches() => _store.patches();
+
+  @override
   Future<Tactic?> find(TacticId id) => _store.tactic(id);
 
   @override
@@ -52,7 +55,10 @@ final class PostgresTactics implements TacticRepository, CatalogRepository {
     final current = await store.tactic(tactic.id);
     if (current == null) return const Failure(NotFound());
     final placed = placeTactic(tierList, current, tier: tier, tactics: await store.tactics(), by: by);
-    if (placed case Success(:final value)) await store.replacePlacements(value);
+    if (placed case Success(:final value)) {
+      await store.replacePlacements(value);
+      await store.recordMove(value.patch, current.id, from: tierList.tierOf(current), to: tier);
+    }
     return placed;
   });
 }

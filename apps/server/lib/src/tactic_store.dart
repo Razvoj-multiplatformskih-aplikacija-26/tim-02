@@ -111,6 +111,56 @@ final class TacticStore {
     ).toDomain();
   }
 
+  Future<List<Patch>> patches() async {
+    final current = (await tierList()).patch;
+    final patches = await _database.execute(
+      'SELECT id, released_on, notes FROM patches ORDER BY released_on DESC, id DESC',
+    );
+    final moves = await _database.execute('''
+      SELECT m.patch_id, m.tactic_id, t.title, m.from_tier, m.to_tier
+      FROM tier_moves m
+      JOIN tactics t ON t.id = m.tactic_id
+      ORDER BY m.moved_at DESC
+    ''');
+    return [
+      for (final [id, releasedOn, notes] in patches)
+        if (PatchId(id! as String).set == current.set)
+          PatchDto(
+            id: id as String,
+            releasedOn: releasedOn! as DateTime,
+            notes: [for (final note in notes! as List<Object?>) PatchNoteDto.fromJson(note! as Map<String, Object?>)],
+            moves: [
+              for (final [patch, tactic, title, from, to] in moves)
+                if (patch == id)
+                  TierMoveDto(
+                    tacticId: tactic! as String,
+                    title: title! as String,
+                    from: from as String?,
+                    to: to as String?,
+                  ),
+            ],
+          ).toDomain(),
+    ];
+  }
+
+  Future<void> recordMove(PatchId patch, TacticId tactic, {required Tier? from, required Tier? to}) async {
+    final key = {'patch': patch.value, 'tactic': tactic.value};
+    await _database.execute(
+      Sql.named('''
+        INSERT INTO tier_moves (patch_id, tactic_id, from_tier, to_tier, moved_at)
+        VALUES (@patch, @tactic, @from, @to, now())
+        ON CONFLICT (patch_id, tactic_id) DO UPDATE SET to_tier = EXCLUDED.to_tier, moved_at = EXCLUDED.moved_at
+      '''),
+      parameters: {...key, 'from': from?.name, 'to': to?.name},
+    );
+    await _database.execute(
+      Sql.named(
+        'DELETE FROM tier_moves WHERE patch_id = @patch AND tactic_id = @tactic AND from_tier IS NOT DISTINCT FROM to_tier',
+      ),
+      parameters: key,
+    );
+  }
+
   Future<void> replacePlacements(TierList tierList) async {
     await _database.execute(
       Sql.named('DELETE FROM tier_placements WHERE patch_id = @patch'),

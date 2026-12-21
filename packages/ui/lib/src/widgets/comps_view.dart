@@ -6,11 +6,12 @@ import 'state_views.dart';
 import 'tactic_section.dart';
 
 class CompsView extends StatelessWidget {
-  const CompsView({super.key, required this.patch, required this.comps, required this.onOpen});
+  const CompsView({super.key, required this.patch, required this.comps, required this.onOpen, required this.onPatches});
 
   final PatchId patch;
   final Map<Tier, List<Tactic>> comps;
   final ValueChanged<Tactic> onOpen;
+  final VoidCallback onPatches;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +25,9 @@ class CompsView extends StatelessWidget {
         ListTile(
           leading: Icon(Icons.update, color: theme.colorScheme.primary),
           title: Text('Patch ${patch.value}', style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: const Text('Trenutni patch'),
+          subtitle: const Text('Trenutni patch · promene'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onPatches,
           tileColor: theme.colorScheme.surfaceContainer,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),

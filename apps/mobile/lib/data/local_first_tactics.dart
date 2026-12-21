@@ -43,6 +43,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
           (final tierList?, final tactics) => TacticsSnapshot(
             tactics: [for (final row in tactics) _tactic(row.contract)],
             tierList: _tierList(tierList.contract),
+            patches: _patches(tierList.patches),
             refreshedAt: tierList.refreshedAt,
             pending: {
               for (final change in queue)
@@ -75,6 +76,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
     final since = _answers.length;
     final tactics = await remote.all();
     final tierList = await remote.currentTierList();
+    final patches = await remote.patches();
     await catalog.catalog(set: tierList.patch.set);
     await database.transaction(() async {
       if (await _signedInId() != user) return;
@@ -100,6 +102,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
             StoredTierListsCompanion.insert(
               patch: tierList.patch.value,
               contract: jsonEncode(tierList.toDto().toJson()),
+              patches: Value(jsonEncode([for (final patch in patches) patch.toDto().toJson()])),
               refreshedAt: clock.now(),
             ),
           );
@@ -122,6 +125,10 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
         final stored? => _tierList(stored.contract),
         null => await remote.currentTierList(),
       };
+
+  @override
+  Future<List<Patch>> patches() async =>
+      _patches((await database.select(database.storedTierLists).getSingleOrNull())?.patches ?? '[]');
 
   @override
   Future<Tactic?> find(TacticId id) async {
@@ -278,6 +285,10 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
   static Tactic _tactic(String json) => TacticDto.fromJson(_object(json)).toDomain();
 
   static TierList _tierList(String json) => TierListDto.fromJson(_object(json)).toDomain();
+
+  static List<Patch> _patches(String json) => [
+    for (final patch in jsonDecode(json) as List<Object?>) PatchDto.fromJson(patch! as Map<String, Object?>).toDomain(),
+  ];
 
   static Map<String, Object?> _object(String json) => jsonDecode(json) as Map<String, Object?>;
 }

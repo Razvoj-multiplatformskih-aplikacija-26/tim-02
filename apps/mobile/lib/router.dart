@@ -9,6 +9,7 @@ import 'screens/comps_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/draft_editor_screen.dart';
 import 'screens/mine_screen.dart';
+import 'screens/patches_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'screens/tactic_detail_screen.dart';
 
@@ -33,6 +34,7 @@ GoRouter createRouter() {
           ),
         ],
       ),
+      GoRoute(path: '/patches', builder: (context, state) => const PatchesScreen()),
       GoRoute(
         path: '/tactics/:id',
         builder: (context, state) => BlocProvider(

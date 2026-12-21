@@ -27,7 +27,17 @@ final class TacticsFailure extends TacticsState {
 }
 
 final class TacticsEmpty extends TacticsState {
-  const TacticsEmpty();
+  const TacticsEmpty({required this.refreshedAt, this.patches = const [], this.refreshFailure});
+
+  final DateTime refreshedAt;
+  final List<Patch> patches;
+  final Object? refreshFailure;
+
+  @override
+  List<Object?> get props => [refreshedAt, patches, refreshFailure];
+
+  TacticsEmpty withRefreshFailure(Object? failure) =>
+      TacticsEmpty(refreshedAt: refreshedAt, patches: patches, refreshFailure: failure);
 }
 
 final class TacticsLoaded extends TacticsState {
@@ -36,6 +46,7 @@ final class TacticsLoaded extends TacticsState {
     required this.tactics,
     required this.tierList,
     required this.refreshedAt,
+    this.patches = const [],
     this.actions = const {},
     this.filter,
     this.search = '',
@@ -51,6 +62,7 @@ final class TacticsLoaded extends TacticsState {
   final User? user;
   final List<Tactic> tactics;
   final TierList tierList;
+  final List<Patch> patches;
   final Map<TacticId, Set<TacticAction>> actions;
   final TacticStatusKind? filter;
   final String search;
@@ -68,6 +80,7 @@ final class TacticsLoaded extends TacticsState {
     user,
     tactics,
     tierList,
+    patches,
     actions,
     filter,
     search,
@@ -137,6 +150,7 @@ final class TacticsLoaded extends TacticsState {
     user: user,
     tactics: tactics,
     tierList: tierList,
+    patches: patches,
     actions: actions,
     filter: filter,
     search: search,
@@ -152,6 +166,7 @@ final class TacticsLoaded extends TacticsState {
     user: user,
     tactics: tactics,
     tierList: tierList,
+    patches: patches,
     actions: actions,
     filter: filter,
     search: search,
@@ -167,6 +182,7 @@ final class TacticsLoaded extends TacticsState {
     user: user,
     tactics: tactics,
     tierList: tierList,
+    patches: patches,
     actions: actions,
     filter: filter,
     search: search,
@@ -182,6 +198,7 @@ final class TacticsLoaded extends TacticsState {
     user: user,
     tactics: tactics,
     tierList: tierList,
+    patches: patches,
     actions: actions,
     filter: filter,
     search: search,
@@ -197,6 +214,7 @@ final class TacticsLoaded extends TacticsState {
     user: user,
     tactics: tactics,
     tierList: tierList,
+    patches: patches,
     actions: actions,
     filter: filter,
     search: search,
@@ -213,6 +231,7 @@ final class TacticsLoaded extends TacticsState {
     user: user,
     tactics: tactics,
     tierList: tierList,
+    patches: patches,
     actions: actions,
     filter: filter,
     search: search,
@@ -229,6 +248,7 @@ final class TacticsLoaded extends TacticsState {
     user: user,
     tactics: tactics,
     tierList: tierList,
+    patches: patches,
     actions: actions,
     filter: filter,
     search: search,

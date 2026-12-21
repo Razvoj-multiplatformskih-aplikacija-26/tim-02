@@ -20,6 +20,7 @@ Handler buildHandler(
     ..get(ApiPaths.health, (request) => Response.ok(body: Body.fromString('ok')))
     ..get(ApiPaths.catalog, handlers.catalog)
     ..get(ApiPaths.tierList, handlers.tierList)
+    ..get(ApiPaths.patches, handlers.patches)
     ..get(ApiPaths.tactics, optionallySignedIn(handlers.list))
     ..get(ApiPaths.tactic(':id'), optionallySignedIn(handlers.find))
     ..post(ApiPaths.sessions, sessions.logIn)

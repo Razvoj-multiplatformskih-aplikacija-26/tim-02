@@ -66,7 +66,7 @@ void main() {
     'TacticsBloc reports an empty answer',
     build: () => blocWith(FakeTactics()),
     act: (bloc) => bloc.add(const TacticsRequested()),
-    expect: () => [const TacticsLoading(), const TacticsEmpty()],
+    expect: () => [const TacticsLoading(), isA<TacticsEmpty>()],
   );
 
   late FakeTactics source;
@@ -81,7 +81,7 @@ void main() {
       bloc.add(refresh);
       await refresh.handled;
     },
-    expect: () => [const TacticsLoading(), const TacticsEmpty(), isA<TacticsLoaded>()],
+    expect: () => [const TacticsLoading(), isA<TacticsEmpty>(), isA<TacticsLoaded>()],
   );
 
   blocTest<TacticsBloc, TacticsState>(
@@ -364,6 +364,21 @@ void main() {
     ],
   );
 
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc keeps an empty answer with its time and the reason when a refresh fails',
+    build: () => blocWith(source = FakeTactics()),
+    act: (bloc) async {
+      bloc.add(const TacticsRequested());
+      await bloc.stream.firstWhere((s) => s is TacticsEmpty);
+      source.failing = true;
+      final failed = TacticsRefreshed();
+      bloc.add(failed);
+      await failed.handled;
+    },
+    skip: 2,
+    expect: () => [isA<TacticsEmpty>().having((s) => s.refreshFailure, 'failure', isA<RepositoryException>())],
+  );
+
   late OnlineTacticsFeed feed;
   blocTest<TacticsBloc, TacticsState>(
     'TacticsBloc shows a snapshot the feed brings without being asked',
@@ -476,7 +491,7 @@ void main() {
       source.tactics.add(tactic('t-1', marko, const Draft()));
       await bloc.stream.firstWhere((s) => s is TacticsLoaded);
     },
-    expect: () => [const TacticsLoading(), const TacticsEmpty(), isA<TacticsLoaded>()],
+    expect: () => [const TacticsLoading(), isA<TacticsEmpty>(), isA<TacticsLoaded>()],
   );
 }
 

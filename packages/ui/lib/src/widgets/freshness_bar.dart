@@ -14,9 +14,13 @@ class FreshnessBar extends StatelessWidget {
     final scheme = theme.colorScheme;
     return BlocBuilder<TacticsBloc, TacticsState>(
       builder: (context, state) {
-        if (state is! TacticsLoaded) return const SizedBox.shrink();
-        final when = formatDayAndTime(state.refreshedAt);
-        final failure = state.refreshFailure;
+        final (refreshedAt, failure) = switch (state) {
+          TacticsLoaded(:final refreshedAt, :final refreshFailure) ||
+          TacticsEmpty(:final refreshedAt, :final refreshFailure) => (refreshedAt, refreshFailure),
+          _ => (null, null),
+        };
+        if (refreshedAt == null) return const SizedBox.shrink();
+        final when = formatDayAndTime(refreshedAt);
         if (failure == null) {
           return ColoredBox(
             color: scheme.surfaceContainerLow,

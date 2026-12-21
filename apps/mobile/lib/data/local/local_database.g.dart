@@ -236,6 +236,18 @@ class $StoredTierListsTable extends StoredTierLists
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _patchesMeta = const VerificationMeta(
+    'patches',
+  );
+  @override
+  late final GeneratedColumn<String> patches = GeneratedColumn<String>(
+    'patches',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _refreshedAtMeta = const VerificationMeta(
     'refreshedAt',
   );
@@ -248,7 +260,7 @@ class $StoredTierListsTable extends StoredTierLists
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [patch, contract, refreshedAt];
+  List<GeneratedColumn> get $columns => [patch, contract, patches, refreshedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -276,6 +288,12 @@ class $StoredTierListsTable extends StoredTierLists
       );
     } else if (isInserting) {
       context.missing(_contractMeta);
+    }
+    if (data.containsKey('patches')) {
+      context.handle(
+        _patchesMeta,
+        patches.isAcceptableOrUnknown(data['patches']!, _patchesMeta),
+      );
     }
     if (data.containsKey('refreshed_at')) {
       context.handle(
@@ -305,6 +323,10 @@ class $StoredTierListsTable extends StoredTierLists
         DriftSqlType.string,
         data['${effectivePrefix}contract'],
       )!,
+      patches: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}patches'],
+      )!,
       refreshedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}refreshed_at'],
@@ -321,10 +343,12 @@ class $StoredTierListsTable extends StoredTierLists
 class StoredTierList extends DataClass implements Insertable<StoredTierList> {
   final String patch;
   final String contract;
+  final String patches;
   final DateTime refreshedAt;
   const StoredTierList({
     required this.patch,
     required this.contract,
+    required this.patches,
     required this.refreshedAt,
   });
   @override
@@ -332,6 +356,7 @@ class StoredTierList extends DataClass implements Insertable<StoredTierList> {
     final map = <String, Expression>{};
     map['patch'] = Variable<String>(patch);
     map['contract'] = Variable<String>(contract);
+    map['patches'] = Variable<String>(patches);
     map['refreshed_at'] = Variable<DateTime>(refreshedAt);
     return map;
   }
@@ -340,6 +365,7 @@ class StoredTierList extends DataClass implements Insertable<StoredTierList> {
     return StoredTierListsCompanion(
       patch: Value(patch),
       contract: Value(contract),
+      patches: Value(patches),
       refreshedAt: Value(refreshedAt),
     );
   }
@@ -352,6 +378,7 @@ class StoredTierList extends DataClass implements Insertable<StoredTierList> {
     return StoredTierList(
       patch: serializer.fromJson<String>(json['patch']),
       contract: serializer.fromJson<String>(json['contract']),
+      patches: serializer.fromJson<String>(json['patches']),
       refreshedAt: serializer.fromJson<DateTime>(json['refreshedAt']),
     );
   }
@@ -361,6 +388,7 @@ class StoredTierList extends DataClass implements Insertable<StoredTierList> {
     return <String, dynamic>{
       'patch': serializer.toJson<String>(patch),
       'contract': serializer.toJson<String>(contract),
+      'patches': serializer.toJson<String>(patches),
       'refreshedAt': serializer.toJson<DateTime>(refreshedAt),
     };
   }
@@ -368,16 +396,19 @@ class StoredTierList extends DataClass implements Insertable<StoredTierList> {
   StoredTierList copyWith({
     String? patch,
     String? contract,
+    String? patches,
     DateTime? refreshedAt,
   }) => StoredTierList(
     patch: patch ?? this.patch,
     contract: contract ?? this.contract,
+    patches: patches ?? this.patches,
     refreshedAt: refreshedAt ?? this.refreshedAt,
   );
   StoredTierList copyWithCompanion(StoredTierListsCompanion data) {
     return StoredTierList(
       patch: data.patch.present ? data.patch.value : this.patch,
       contract: data.contract.present ? data.contract.value : this.contract,
+      patches: data.patches.present ? data.patches.value : this.patches,
       refreshedAt: data.refreshedAt.present
           ? data.refreshedAt.value
           : this.refreshedAt,
@@ -389,36 +420,41 @@ class StoredTierList extends DataClass implements Insertable<StoredTierList> {
     return (StringBuffer('StoredTierList(')
           ..write('patch: $patch, ')
           ..write('contract: $contract, ')
+          ..write('patches: $patches, ')
           ..write('refreshedAt: $refreshedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(patch, contract, refreshedAt);
+  int get hashCode => Object.hash(patch, contract, patches, refreshedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StoredTierList &&
           other.patch == this.patch &&
           other.contract == this.contract &&
+          other.patches == this.patches &&
           other.refreshedAt == this.refreshedAt);
 }
 
 class StoredTierListsCompanion extends UpdateCompanion<StoredTierList> {
   final Value<String> patch;
   final Value<String> contract;
+  final Value<String> patches;
   final Value<DateTime> refreshedAt;
   final Value<int> rowid;
   const StoredTierListsCompanion({
     this.patch = const Value.absent(),
     this.contract = const Value.absent(),
+    this.patches = const Value.absent(),
     this.refreshedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StoredTierListsCompanion.insert({
     required String patch,
     required String contract,
+    this.patches = const Value.absent(),
     required DateTime refreshedAt,
     this.rowid = const Value.absent(),
   }) : patch = Value(patch),
@@ -427,12 +463,14 @@ class StoredTierListsCompanion extends UpdateCompanion<StoredTierList> {
   static Insertable<StoredTierList> custom({
     Expression<String>? patch,
     Expression<String>? contract,
+    Expression<String>? patches,
     Expression<DateTime>? refreshedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (patch != null) 'patch': patch,
       if (contract != null) 'contract': contract,
+      if (patches != null) 'patches': patches,
       if (refreshedAt != null) 'refreshed_at': refreshedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -441,12 +479,14 @@ class StoredTierListsCompanion extends UpdateCompanion<StoredTierList> {
   StoredTierListsCompanion copyWith({
     Value<String>? patch,
     Value<String>? contract,
+    Value<String>? patches,
     Value<DateTime>? refreshedAt,
     Value<int>? rowid,
   }) {
     return StoredTierListsCompanion(
       patch: patch ?? this.patch,
       contract: contract ?? this.contract,
+      patches: patches ?? this.patches,
       refreshedAt: refreshedAt ?? this.refreshedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -460,6 +500,9 @@ class StoredTierListsCompanion extends UpdateCompanion<StoredTierList> {
     }
     if (contract.present) {
       map['contract'] = Variable<String>(contract.value);
+    }
+    if (patches.present) {
+      map['patches'] = Variable<String>(patches.value);
     }
     if (refreshedAt.present) {
       map['refreshed_at'] = Variable<DateTime>(refreshedAt.value);
@@ -475,6 +518,7 @@ class StoredTierListsCompanion extends UpdateCompanion<StoredTierList> {
     return (StringBuffer('StoredTierListsCompanion(')
           ..write('patch: $patch, ')
           ..write('contract: $contract, ')
+          ..write('patches: $patches, ')
           ..write('refreshedAt: $refreshedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1589,6 +1633,7 @@ typedef $$StoredTierListsTableCreateCompanionBuilder =
     StoredTierListsCompanion Function({
       required String patch,
       required String contract,
+      Value<String> patches,
       required DateTime refreshedAt,
       Value<int> rowid,
     });
@@ -1596,6 +1641,7 @@ typedef $$StoredTierListsTableUpdateCompanionBuilder =
     StoredTierListsCompanion Function({
       Value<String> patch,
       Value<String> contract,
+      Value<String> patches,
       Value<DateTime> refreshedAt,
       Value<int> rowid,
     });
@@ -1616,6 +1662,11 @@ class $$StoredTierListsTableFilterComposer
 
   ColumnFilters<String> get contract => $composableBuilder(
     column: $table.contract,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get patches => $composableBuilder(
+    column: $table.patches,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1644,6 +1695,11 @@ class $$StoredTierListsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get patches => $composableBuilder(
+    column: $table.patches,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get refreshedAt => $composableBuilder(
     column: $table.refreshedAt,
     builder: (column) => ColumnOrderings(column),
@@ -1664,6 +1720,9 @@ class $$StoredTierListsTableAnnotationComposer
 
   GeneratedColumn<String> get contract =>
       $composableBuilder(column: $table.contract, builder: (column) => column);
+
+  GeneratedColumn<String> get patches =>
+      $composableBuilder(column: $table.patches, builder: (column) => column);
 
   GeneratedColumn<DateTime> get refreshedAt => $composableBuilder(
     column: $table.refreshedAt,
@@ -1710,11 +1769,13 @@ class $$StoredTierListsTableTableManager
               ({
                 Value<String> patch = const Value.absent(),
                 Value<String> contract = const Value.absent(),
+                Value<String> patches = const Value.absent(),
                 Value<DateTime> refreshedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StoredTierListsCompanion(
                 patch: patch,
                 contract: contract,
+                patches: patches,
                 refreshedAt: refreshedAt,
                 rowid: rowid,
               ),
@@ -1722,11 +1783,13 @@ class $$StoredTierListsTableTableManager
               ({
                 required String patch,
                 required String contract,
+                Value<String> patches = const Value.absent(),
                 required DateTime refreshedAt,
                 Value<int> rowid = const Value.absent(),
               }) => StoredTierListsCompanion.insert(
                 patch: patch,
                 contract: contract,
+                patches: patches,
                 refreshedAt: refreshedAt,
                 rowid: rowid,
               ),
@@ -1900,26 +1963,28 @@ typedef $$SignedInUsersTableProcessedTableManager =
       SignedInUser,
       PrefetchHooks Function()
     >;
-typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
-  Value<int> id,
-  required String idempotencyKey,
-  required String authorId,
-  required String tacticId,
-  required String change,
-  required String fromStatus,
-  required DateTime basedOn,
-  Value<String?> problem,
-});
-typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
-  Value<int> id,
-  Value<String> idempotencyKey,
-  Value<String> authorId,
-  Value<String> tacticId,
-  Value<String> change,
-  Value<String> fromStatus,
-  Value<DateTime> basedOn,
-  Value<String?> problem,
-});
+typedef $$OutboxTableCreateCompanionBuilder =
+    OutboxCompanion Function({
+      Value<int> id,
+      required String idempotencyKey,
+      required String authorId,
+      required String tacticId,
+      required String change,
+      required String fromStatus,
+      required DateTime basedOn,
+      Value<String?> problem,
+    });
+typedef $$OutboxTableUpdateCompanionBuilder =
+    OutboxCompanion Function({
+      Value<int> id,
+      Value<String> idempotencyKey,
+      Value<String> authorId,
+      Value<String> tacticId,
+      Value<String> change,
+      Value<String> fromStatus,
+      Value<DateTime> basedOn,
+      Value<String?> problem,
+    });
 
 class $$OutboxTableFilterComposer
     extends Composer<_$LocalDatabase, $OutboxTable> {

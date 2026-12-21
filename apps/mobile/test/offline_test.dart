@@ -385,6 +385,11 @@ void main() {
     expect((await stored()).tactics.firstWhere((t) => t.id == id).status, isA<Archived>());
   });
 
+  test('a refresh keeps the patches of the set for the patch page', () async {
+    await tactics.refresh();
+    expect((await stored()).patches, seedPatches);
+  });
+
   test('a refresh keeps the catalog, so the draft editor opens without network', () async {
     await tactics.refresh();
     final offline = await LocalFirstCatalog(remote: UnreachableCatalog(), database: database).catalog();

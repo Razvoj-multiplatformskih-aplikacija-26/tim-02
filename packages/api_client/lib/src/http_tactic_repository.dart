@@ -20,6 +20,12 @@ final class HttpTacticRepository implements TacticRepository, TacticChangeSender
   Future<TierList> currentTierList() async => accepted(await _api.get(ApiPaths.tierList), _tierList);
 
   @override
+  Future<List<Patch>> patches() async => accepted(
+    await _api.get(ApiPaths.patches),
+    (json) => [for (final patch in objects(json)) PatchDto.fromJson(patch).toDomain()],
+  );
+
+  @override
   Future<Tactic?> find(TacticId id) async {
     final answer = await _api.get(ApiPaths.tactic(id.value));
     if (answer case ApiRejected(error: NotFound())) return null;

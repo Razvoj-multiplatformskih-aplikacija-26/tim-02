@@ -59,6 +59,19 @@ void main() {
     expect((json['variants']! as List<Object?>).single, containsPair('stageTips', {'2': 'Ekonomija.', '4': 'Nivo 8.'}));
   });
 
+  test('carries a patch with its notes and tier moves through JSON', () {
+    final patch = PatchDto(
+      id: '19.2b',
+      releasedOn: DateTime.utc(2026, 12, 18),
+      notes: const [PatchNoteDto(change: 'nerf', text: 'Ahri: manje štete.')],
+      moves: const [
+        TierMoveDto(tacticId: 't-05', title: 'Elderwood Ezreal', from: 'a', to: 's'),
+        TierMoveDto(tacticId: 't-06', title: 'Master Yi reroll', from: null, to: 'b'),
+      ],
+    );
+    expect(PatchDto.fromJson(throughJson(patch.toJson())).toJson(), patch.toJson());
+  });
+
   test('carries a problem with the limits of its rule', () {
     const problem = ProblemDto(status: 422, code: ErrorCodes.tooManyItems, title: 'Too many items', value: 4, max: 3);
 

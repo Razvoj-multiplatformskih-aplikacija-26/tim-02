@@ -37,6 +37,12 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   }
 
   @override
+  Future<List<Patch>> patches() async {
+    await _roundTrip();
+    return seedPatches;
+  }
+
+  @override
   Future<Tactic?> find(TacticId id) async {
     await _roundTrip();
     return _tactics.where((t) => t.id == id).firstOrNull;

@@ -33,6 +33,7 @@ class CompsScreen extends StatelessWidget {
               patch: state.tierList.patch,
               comps: state.comps,
               onOpen: (tactic) => context.push(TacticDetailScreen.pathFor(tactic.id)),
+              onPatches: () => context.push('/patches'),
             ),
           },
         ),

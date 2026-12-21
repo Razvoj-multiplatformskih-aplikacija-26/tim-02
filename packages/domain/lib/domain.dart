@@ -5,6 +5,7 @@ export 'src/lineup/lineup.dart';
 export 'src/match_record.dart';
 export 'src/result.dart';
 export 'src/tactic/hide_reason.dart';
+export 'src/tactic/patch.dart';
 export 'src/tactic/tactic.dart';
 export 'src/tactic/tactic_rules.dart';
 export 'src/tactic/tactic_status.dart';

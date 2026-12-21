@@ -13,6 +13,7 @@ final class TacticsSnapshot {
     required this.tactics,
     required this.tierList,
     required this.refreshedAt,
+    this.patches = const [],
     this.pending = const {},
     this.rejections = const [],
   });
@@ -20,6 +21,7 @@ final class TacticsSnapshot {
   final List<Tactic> tactics;
   final TierList tierList;
   final DateTime refreshedAt;
+  final List<Patch> patches;
   final Set<TacticId> pending;
   final List<RejectedChange> rejections;
 }

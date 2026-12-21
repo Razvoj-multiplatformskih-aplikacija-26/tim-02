@@ -2,6 +2,7 @@ abstract final class ApiPaths {
   static const health = '/health';
   static const catalog = '/api/v1/catalog';
   static const tierList = '/api/v1/tier-list';
+  static const patches = '/api/v1/patches';
   static const tactics = '/api/v1/tactics';
   static const sessions = '/api/v1/sessions';
   static const currentSession = '/api/v1/sessions/current';

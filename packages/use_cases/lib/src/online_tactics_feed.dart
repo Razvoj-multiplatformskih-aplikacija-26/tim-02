@@ -18,7 +18,8 @@ final class OnlineTacticsFeed implements TacticsFeed {
   Future<void> refresh() async {
     final all = await tactics.all();
     final tierList = await tactics.currentTierList();
-    _snapshots.add(TacticsSnapshot(tactics: all, tierList: tierList, refreshedAt: clock.now()));
+    final patches = await tactics.patches();
+    _snapshots.add(TacticsSnapshot(tactics: all, tierList: tierList, patches: patches, refreshedAt: clock.now()));
   }
 
   @override

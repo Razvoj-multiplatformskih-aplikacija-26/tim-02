@@ -11,6 +11,8 @@ const _ana = User(id: UserId('u-ana'), name: 'Ana', role: Role.admin);
 
 const seedUsers = [_marko, _tftInsights, _luka, _jovana, _ana];
 
+final seedPatches = [Patch(id: seedTierList.patch, releasedOn: DateTime.utc(2026, 11, 25))];
+
 List<Tactic> seedTactics(DateTime now) {
   DateTime daysAgo(int days) => now.subtract(Duration(days: days));
 

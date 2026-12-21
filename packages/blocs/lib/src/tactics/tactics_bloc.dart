@@ -53,6 +53,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
               for (final t in current.tactics) t.id == saved.id ? saved : t,
             ],
             tierList: current.tierList,
+            patches: current.patches,
             actions: {...current.actions, saved.id: _actionsFor(saved, clock.now())},
             filter: current.filter,
             search: current.search,
@@ -76,6 +77,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
                 if (t.id != event.id) t,
             ],
             tierList: current.tierList,
+            patches: current.patches,
             actions: {...current.actions}..remove(event.id),
             filter: current.filter,
             search: current.search,
@@ -180,7 +182,14 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     final snapshot = _snapshot;
     if (snapshot == null) return const TacticsLoading();
     final tactics = visibleTactics(snapshot.tactics, _user, set: snapshot.tierList.patch.set);
-    if (tactics.isEmpty) return const TacticsEmpty();
+    final refreshFailure = switch (state) {
+      TacticsLoaded(:final refreshFailure) || TacticsEmpty(:final refreshFailure) => refreshFailure,
+      TacticsFailure(:final cause) => cause,
+      _ => null,
+    };
+    if (tactics.isEmpty) {
+      return TacticsEmpty(refreshedAt: snapshot.refreshedAt, patches: snapshot.patches, refreshFailure: refreshFailure);
+    }
     final current = switch (state) {
       final TacticsLoaded loaded => loaded,
       _ => null,
@@ -190,6 +199,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
       user: _user,
       tactics: tactics,
       tierList: snapshot.tierList,
+      patches: snapshot.patches,
       actions: {for (final t in tactics) t.id: _actionsFor(t, now)},
       filter: current?.filter,
       search: current?.search ?? '',
@@ -198,11 +208,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
       inFlightId: current?.inFlightId,
       notice: current?.notice,
       refreshedAt: snapshot.refreshedAt,
-      refreshFailure: switch (state) {
-        TacticsLoaded(:final refreshFailure) => refreshFailure,
-        TacticsFailure(:final cause) => cause,
-        _ => null,
-      },
+      refreshFailure: refreshFailure,
       pending: snapshot.pending,
       rejections: snapshot.rejections,
     );
@@ -214,9 +220,13 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
       if (state case final TacticsLoaded current when current.refreshFailure != null) {
         emit(current.withRefreshFailure(null));
       }
+      if (state case final TacticsEmpty current when current.refreshFailure != null) {
+        emit(current.withRefreshFailure(null));
+      }
     } on Exception catch (cause) {
       emit(switch (state) {
         final TacticsLoaded current => current.withRefreshFailure(cause),
+        final TacticsEmpty current => current.withRefreshFailure(cause),
         _ => TacticsFailure(cause),
       });
     }

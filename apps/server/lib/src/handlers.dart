@@ -33,6 +33,9 @@ final class TacticHandlers {
   Future<Response> catalog(Request request) async =>
       json(200, (await _getCatalog(set: _set(request))).toDto().toJson());
 
+  Future<Response> patches(Request request) async =>
+      json(200, [for (final patch in await _tactics.patches()) patch.toDto().toJson()]);
+
   Future<Response> tierList(Request request) async => json(200, (await _getTierList()).toDto().toJson());
 
   Future<Response> list(Request request) async =>

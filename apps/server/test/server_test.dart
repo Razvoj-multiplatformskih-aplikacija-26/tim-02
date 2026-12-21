@@ -226,6 +226,27 @@ void main() {
     expect(older, {'set': '17', 'champions': <Object?>[], 'items': <Object?>[]});
   });
 
+  test('a comp moved twice in one patch shows one move from where the patch began, and none once back', () async {
+    final ana = await logIn('ana');
+    Future<TierMoveDto?> moveOf(String id) async {
+      final answer = await http.get(base.replace(path: ApiPaths.patches));
+      final current = PatchDto.fromJson((jsonDecode(answer.body) as List<Object?>).first! as Map<String, Object?>);
+      return current.moves.where((move) => move.tacticId == id).firstOrNull;
+    }
+
+    final tierList = TierListDto.fromJson(bodyOf(await http.get(base.replace(path: ApiPaths.tierList))));
+    final start = tierList.placements.firstWhere((placement) => placement.tacticId == 't-12').tier;
+    final other = start == 'b' ? 'c' : 'b';
+    await place(ana, 't-12', 'situational');
+    await place(ana, 't-12', other);
+    final moved = await moveOf('t-12');
+    await place(ana, 't-12', start);
+    final back = await moveOf('t-12');
+
+    expect([moved?.from, moved?.to], [start, other]);
+    expect(back, isNull);
+  });
+
   test('another creator neither sees nor deletes a draft, and its author deletes it', () async {
     final luka = await logIn('luka');
     final marko = await logIn('marko');
