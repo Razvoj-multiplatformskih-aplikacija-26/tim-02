@@ -217,6 +217,15 @@ void main() {
     expect(bodyOf(unknown), containsPair('code', ErrorCodes.badRequest));
   });
 
+  test('the catalog is the current set unless another set is asked for', () async {
+    final current = bodyOf(await http.get(base.replace(path: ApiPaths.catalog)));
+    final older = bodyOf(await http.get(base.replace(path: ApiPaths.catalog, queryParameters: {'set': '17'})));
+
+    expect(current['set'], '18');
+    expect(current['champions'], isNotEmpty);
+    expect(older, {'set': '17', 'champions': <Object?>[], 'items': <Object?>[]});
+  });
+
   test('another creator neither sees nor deletes a draft, and its author deletes it', () async {
     final luka = await logIn('luka');
     final marko = await logIn('marko');

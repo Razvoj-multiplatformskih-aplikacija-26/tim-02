@@ -21,6 +21,7 @@ final class SaveDraft {
     final result = draft == null
         ? draftTactic(
             id: TacticId('t-${now.microsecondsSinceEpoch}'),
+            set: (await tactics.currentTierList()).patch.set,
             by: by,
             title: title,
             variants: variants,

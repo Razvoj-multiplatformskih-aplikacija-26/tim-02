@@ -15,6 +15,7 @@ final class Tactic extends Equatable {
     required this.title,
     required this.description,
     required this.carry,
+    required this.set,
     required this.status,
     required this.updatedAt,
     this.variants = const [],
@@ -28,6 +29,7 @@ final class Tactic extends Equatable {
   final String title;
   final String description;
   final Champion carry;
+  final SetId set;
   final TacticStatus status;
   final DateTime updatedAt;
   final List<TacticVariant> variants;
@@ -41,7 +43,7 @@ final class Tactic extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, authorId, authorName, title, description, carry, status, updatedAt, variants];
+  List<Object?> get props => [id, authorId, authorName, title, description, carry, set, status, updatedAt, variants];
 
   Tactic copyWith({
     String? title,
@@ -56,6 +58,7 @@ final class Tactic extends Equatable {
     title: title ?? this.title,
     description: description ?? this.description,
     carry: carry,
+    set: set,
     status: status ?? this.status,
     updatedAt: updatedAt ?? this.updatedAt,
     variants: variants ?? this.variants,

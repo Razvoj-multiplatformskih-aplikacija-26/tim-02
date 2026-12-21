@@ -75,7 +75,7 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
     final since = _answers.length;
     final tactics = await remote.all();
     final tierList = await remote.currentTierList();
-    await catalog.catalog();
+    await catalog.catalog(set: tierList.patch.set);
     await database.transaction(() async {
       if (await _signedInId() != user) return;
       final queued = [

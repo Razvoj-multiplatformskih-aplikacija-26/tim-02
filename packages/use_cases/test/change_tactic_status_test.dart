@@ -13,6 +13,7 @@ Tactic tactic(TacticStatus status) => Tactic(
   title: 'Ahri na nivou 8',
   description: '',
   carry: ahri,
+  set: const SetId('18'),
   status: status,
   updatedAt: now,
 );

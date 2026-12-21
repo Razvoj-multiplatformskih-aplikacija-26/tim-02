@@ -125,7 +125,10 @@ const titansResolve = Item(id: ItemId('DA_TitansResolve'), name: "Titan's Resolv
 const voidStaff = Item(id: ItemId('DA_VoidStaff'), name: 'Void Staff');
 const warmogsArmor = Item(id: ItemId('DA_WarmogsArmor'), name: "Warmog's Armor");
 
+const set18 = SetId('18');
+
 const seedCatalog = Catalog(
+  set: set18,
   champions: [
     ahri,
     akali,

@@ -179,7 +179,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
   TacticsState _shown() {
     final snapshot = _snapshot;
     if (snapshot == null) return const TacticsLoading();
-    final tactics = visibleTactics(snapshot.tactics, _user);
+    final tactics = visibleTactics(snapshot.tactics, _user, set: snapshot.tierList.patch.set);
     if (tactics.isEmpty) return const TacticsEmpty();
     final current = switch (state) {
       final TacticsLoaded loaded => loaded,

@@ -22,13 +22,14 @@ void main() {
       .place(Placement(unit: Unit.parse(ahri).valueOrNull!, position: HexPosition.parse(0, 3).valueOrNull!))
       .valueOrNull!;
 
-  Tactic tactic(String id, TacticStatus status) => Tactic(
+  Tactic tactic(String id, TacticStatus status, {String set = '18'}) => Tactic(
     id: TacticId(id),
     authorId: marko.id,
     authorName: marko.name,
     title: id,
     description: '',
     carry: ahri,
+    set: SetId(set),
     status: status,
     updatedAt: now.subtract(const Duration(days: 1)),
   );
@@ -74,6 +75,7 @@ void main() {
   group('draftTactic', () {
     Result<Tactic> draft({String title = 'Moj nacrt', List<TacticVariant>? variants}) => draftTactic(
       id: const TacticId('t-9'),
+      set: const SetId('18'),
       by: marko,
       title: title,
       variants: variants ?? [variant(board)],
@@ -86,6 +88,7 @@ void main() {
       expect(made?.authorId, marko.id);
       expect(made?.title, 'Moj nacrt');
       expect(made?.carry, ahri);
+      expect(made?.set, const SetId('18'));
     });
 
     test('needs a title and champions on the final board', () {
@@ -122,7 +125,7 @@ void main() {
       ]);
     });
 
-    test('refuses a creator and a tactic that is not published', () {
+    test('refuses a creator, a tactic that is not published and one of another set', () {
       expect(
         placeTactic(
           list,
@@ -135,6 +138,16 @@ void main() {
       );
       expect(
         placeTactic(list, tactic('t-3', const Draft()), tier: Tier.b, tactics: const [], by: ana),
+        const Failure<TierList>(NotPlaceable()),
+      );
+      expect(
+        placeTactic(
+          list,
+          tactic('t-3', Published(at: now), set: '17'),
+          tier: Tier.b,
+          tactics: const [],
+          by: ana,
+        ),
         const Failure<TierList>(NotPlaceable()),
       );
     });

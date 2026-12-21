@@ -12,7 +12,7 @@ final class PostgresTactics implements TacticRepository, CatalogRepository {
   TacticStore get _store => TacticStore(_database);
 
   @override
-  Future<Catalog> catalog() => _store.catalog();
+  Future<Catalog> catalog({SetId? set}) => _store.catalog(set: set);
 
   @override
   Future<List<Tactic>> all() => _store.tactics();

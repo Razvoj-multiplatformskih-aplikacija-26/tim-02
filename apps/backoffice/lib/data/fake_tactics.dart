@@ -82,7 +82,7 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   }
 
   @override
-  Future<Catalog> catalog() async {
+  Future<Catalog> catalog({SetId? set}) async {
     await _roundTrip();
     return seedCatalog;
   }

@@ -1,0 +1,19 @@
+-- migrate:up
+ALTER TABLE champions ADD COLUMN set_id text NOT NULL DEFAULT '18';
+ALTER TABLE items ADD COLUMN set_id text NOT NULL DEFAULT '18';
+ALTER TABLE tactics ADD COLUMN set_id text NOT NULL DEFAULT '18';
+
+ALTER TABLE champions ALTER COLUMN set_id DROP DEFAULT;
+ALTER TABLE items ALTER COLUMN set_id DROP DEFAULT;
+ALTER TABLE tactics ALTER COLUMN set_id DROP DEFAULT;
+
+ALTER TABLE items DROP CONSTRAINT items_pkey;
+ALTER TABLE items ADD PRIMARY KEY (set_id, id);
+
+-- migrate:down
+ALTER TABLE items DROP CONSTRAINT items_pkey;
+ALTER TABLE items ADD PRIMARY KEY (id);
+
+ALTER TABLE tactics DROP COLUMN set_id;
+ALTER TABLE items DROP COLUMN set_id;
+ALTER TABLE champions DROP COLUMN set_id;

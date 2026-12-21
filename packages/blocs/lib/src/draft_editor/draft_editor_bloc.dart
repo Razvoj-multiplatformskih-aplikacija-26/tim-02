@@ -19,7 +19,7 @@ final class DraftEditorBloc extends Bloc<DraftEditorEvent, DraftEditorState> {
     on<DraftEditorStarted>((event, emit) async {
       emit(state.copyWith(status: DraftEditorStatus.editing));
       try {
-        emit(state.copyWith(catalog: await getCatalog()));
+        emit(state.copyWith(catalog: await getCatalog(set: state.set)));
       } on Exception {
         emit(state.copyWith(status: DraftEditorStatus.failed));
       }

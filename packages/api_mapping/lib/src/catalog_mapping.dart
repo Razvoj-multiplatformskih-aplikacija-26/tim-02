@@ -19,6 +19,7 @@ extension ItemDtoMapping on ItemDto {
 
 extension CatalogMapping on Catalog {
   CatalogDto toDto() => CatalogDto(
+    set: set.value,
     champions: [for (final champion in champions) champion.toDto()],
     items: [for (final item in items) item.toDto()],
   );
@@ -26,6 +27,7 @@ extension CatalogMapping on Catalog {
 
 extension CatalogDtoMapping on CatalogDto {
   Catalog toDomain() => Catalog(
+    set: SetId(set),
     champions: [for (final champion in champions) champion.toDomain()],
     items: [for (final item in items) item.toDomain()],
   );

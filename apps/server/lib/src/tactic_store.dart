@@ -6,7 +6,7 @@ import 'package:domain/domain.dart';
 import 'package:postgres/postgres.dart';
 
 const _select = '''
-  SELECT t.id, t.author_id, u.name, t.title, t.description, c.id, c.name, c.cost,
+  SELECT t.id, t.author_id, u.name, t.title, t.description, c.id, c.name, c.cost, t.set_id,
          t.status, t.status_at, t.hidden_reason, t.hidden_by, t.updated_at, t.variants
   FROM tactics t
   JOIN users u ON u.id = t.author_id
@@ -23,10 +23,18 @@ final class TacticStore {
     return rows.single[0] == 0;
   }
 
-  Future<Catalog> catalog() async {
-    final champions = await _database.execute('SELECT id, name, cost FROM champions ORDER BY name');
-    final items = await _database.execute('SELECT id, name FROM items ORDER BY name');
+  Future<Catalog> catalog({SetId? set}) async {
+    final chosen = set ?? (await tierList()).patch.set;
+    final champions = await _database.execute(
+      Sql.named('SELECT id, name, cost FROM champions WHERE set_id = @set ORDER BY name'),
+      parameters: {'set': chosen.value},
+    );
+    final items = await _database.execute(
+      Sql.named('SELECT id, name FROM items WHERE set_id = @set ORDER BY name'),
+      parameters: {'set': chosen.value},
+    );
     return Catalog(
+      set: chosen,
       champions: [
         for (final [id, name, cost] in champions)
           Champion(id: ChampionId(id! as String), name: name! as String, cost: cost! as int),
@@ -49,10 +57,11 @@ final class TacticStore {
     final rows = await _database.execute(
       Sql.named('''
         INSERT INTO tactics
-          (id, author_id, title, description, carry_id, status, status_at, hidden_reason, hidden_by, updated_at, variants)
+          (id, author_id, title, description, carry_id, set_id, status, status_at, hidden_reason, hidden_by, updated_at,
+           variants)
         VALUES
-          (COALESCE(@id::text, 't-' || gen_random_uuid()), @author, @title, @description, @carry, @status, @statusAt,
-           @reason, @hiddenBy, @updatedAt, @variants::jsonb)
+          (COALESCE(@id::text, 't-' || gen_random_uuid()), @author, @title, @description, @carry, @set, @status,
+           @statusAt, @reason, @hiddenBy, @updatedAt, @variants::jsonb)
         RETURNING id
       '''),
       parameters: {
@@ -60,6 +69,7 @@ final class TacticStore {
         'id': newId ? null : tactic.id.value,
         'author': tactic.authorId.value,
         'carry': tactic.carry.id.value,
+        'set': tactic.set.value,
       },
     );
     return TacticId(rows.single[0]! as String);
@@ -146,6 +156,7 @@ Tactic _tactic(ResultRow row) {
     carryId,
     carryName,
     carryCost,
+    set,
     status,
     statusAt,
     reason,
@@ -160,6 +171,7 @@ Tactic _tactic(ResultRow row) {
     title: title! as String,
     description: description! as String,
     carry: ChampionDto(id: carryId! as String, name: carryName! as String, cost: carryCost! as int),
+    set: set! as String,
     status: TacticStatusDto(
       kind: status! as String,
       at: statusAt as DateTime?,

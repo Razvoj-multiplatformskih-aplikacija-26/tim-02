@@ -14,14 +14,27 @@ final class LocalFirstCatalog implements CatalogRepository {
   final LocalDatabase database;
 
   @override
-  Future<Catalog> catalog() async {
-    if (await database.select(database.storedCatalog).getSingleOrNull() case final stored?) {
-      return CatalogDto.fromJson(jsonDecode(stored.contract) as Map<String, Object?>).toDomain();
+  Future<Catalog> catalog({SetId? set}) async {
+    final wanted = set ?? await _currentSet();
+    final stored = database.storedCatalog;
+    if (wanted != null) {
+      if (await (database.select(stored)..where((c) => c.setId.equals(wanted.value))).getSingleOrNull()
+          case final row?) {
+        final kept = CatalogDto.fromJson(jsonDecode(row.contract) as Map<String, Object?>).toDomain();
+        if (kept.champions.isNotEmpty) return kept;
+      }
     }
-    final catalog = await remote.catalog();
+    final catalog = await remote.catalog(set: set);
     await database
-        .into(database.storedCatalog)
-        .insertOnConflictUpdate(StoredCatalogCompanion.insert(contract: jsonEncode(catalog.toDto().toJson())));
+        .into(stored)
+        .insertOnConflictUpdate(
+          StoredCatalogCompanion.insert(setId: catalog.set.value, contract: jsonEncode(catalog.toDto().toJson())),
+        );
     return catalog;
   }
+
+  Future<SetId?> _currentSet() async => switch (await database.select(database.storedTierLists).getSingleOrNull()) {
+    final list? => PatchId(list.patch).set,
+    null => null,
+  };
 }

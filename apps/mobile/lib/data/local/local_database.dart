@@ -28,11 +28,11 @@ class SignedInUsers extends Table {
 }
 
 class StoredCatalog extends Table {
-  IntColumn get id => integer().withDefault(const Constant(1))();
+  TextColumn get setId => text()();
   TextColumn get contract => text()();
 
   @override
-  Set<Column<Object>> get primaryKey => {id};
+  Set<Column<Object>> get primaryKey => {setId};
 }
 
 class Outbox extends Table {
@@ -51,13 +51,27 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (migrator, from, to) async {
       if (from < 2) await migrator.createTable(outbox);
       if (from < 3) await migrator.createTable(storedCatalog);
+      if (from == 3) {
+        await migrator.alterTable(
+          TableMigration(
+            storedCatalog,
+            columnTransformer: {storedCatalog.setId: const Constant('18')},
+            newColumns: [storedCatalog.setId],
+          ),
+        );
+      }
+      if (from < 4) {
+        await customStatement("UPDATE stored_tactics SET contract = json_set(contract, '\$.set', '18')");
+        await customStatement("UPDATE stored_catalog SET contract = json_set(contract, '\$.set', '18')");
+        await customStatement("UPDATE outbox SET change = json_set(change, '\$.set', '18')");
+      }
     },
   );
 

@@ -11,8 +11,8 @@ final class HttpCatalogRepository implements CatalogRepository {
   final ApiClient _api;
 
   @override
-  Future<Catalog> catalog() async {
-    final answer = await _api.get(ApiPaths.catalog);
+  Future<Catalog> catalog({SetId? set}) async {
+    final answer = await _api.get(ApiPaths.catalog, query: {if (set != null) 'set': set.value});
     return accepted(answer, (json) => CatalogDto.fromJson(object(json)).toDomain());
   }
 }

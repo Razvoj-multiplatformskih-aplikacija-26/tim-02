@@ -30,7 +30,8 @@ final class TacticHandlers {
   final ChangeTacticStatus _changeStatus;
   final PlaceTactic _placeTactic;
 
-  Future<Response> catalog(Request request) async => json(200, (await _getCatalog()).toDto().toJson());
+  Future<Response> catalog(Request request) async =>
+      json(200, (await _getCatalog(set: _set(request))).toDto().toJson());
 
   Future<Response> tierList(Request request) async => json(200, (await _getTierList()).toDto().toJson());
 
@@ -39,7 +40,8 @@ final class TacticHandlers {
 
   Future<Response> find(Request request) async {
     final tactic = await _tactics.find(TacticId(request.rawPathParameters[#id]!));
-    if (tactic == null || visibleTactics([tactic], _actor(request)).isEmpty) return problem(const NotFound());
+    final set = (await _getTierList()).patch.set;
+    if (tactic == null || visibleTactics([tactic], _actor(request), set: set).isEmpty) return problem(const NotFound());
     return json(200, tactic.toDto().toJson());
   }
 
@@ -57,7 +59,8 @@ final class TacticHandlers {
 
   Future<Response> edit(Request request) => _change(request, (id, actor) async {
     final body = TacticChangesDto.fromJson(await readObject(request));
-    return switch (_variants(body.variants, await _getCatalog())) {
+    final set = (await _tactics.find(id))?.set;
+    return switch (_variants(body.variants, await _getCatalog(set: set))) {
       Failure(:final error) => problem(error),
       Success(value: final variants) => respond(
         await _editTactic(
@@ -123,6 +126,11 @@ final class TacticHandlers {
   User? _actor(Request request) => currentSession[request]?.user;
 
   User _signedIn(Request request) => currentSession.get(request).user;
+
+  SetId? _set(Request request) => switch (request.url.queryParameters['set']) {
+    final set? => SetId(set),
+    null => null,
+  };
 }
 
 Object? _tacticJson(Tactic tactic) => tactic.toDto().toJson();

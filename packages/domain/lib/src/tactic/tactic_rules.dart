@@ -27,8 +27,14 @@ abstract final class AccessPolicy {
   static bool canUseBackoffice(User user) => user.role == Role.creator || user.role == Role.admin;
 }
 
-List<Tactic> visibleTactics(Iterable<Tactic> tactics, User? user) =>
-    tactics.where((t) => user == null ? t.status is Published : AccessPolicy.canView(user, t)).toList()
+List<Tactic> visibleTactics(Iterable<Tactic> tactics, User? user, {required SetId set}) =>
+    tactics
+        .where(
+          (t) =>
+              t.authorId == user?.id ||
+              t.set == set && (user == null ? t.status is Published : AccessPolicy.canView(user, t)),
+        )
+        .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
 Result<Tactic> archiveTactic(Tactic tactic, {required User by, required DateTime now}) {
@@ -81,6 +87,7 @@ Result<Tactic> editTactic(
 
 Result<Tactic> draftTactic({
   required TacticId id,
+  required SetId set,
   required User by,
   required String title,
   required List<TacticVariant> variants,
@@ -96,6 +103,7 @@ Result<Tactic> draftTactic({
       title: title,
       description: '',
       carry: variants.first.lineup.carry!,
+      set: set,
       status: const Draft(),
       updatedAt: now.toUtc(),
       variants: variants,
@@ -129,7 +137,7 @@ Result<TierList> placeTactic(
   required User by,
 }) {
   if (!AccessPolicy.canModerate(by)) return const Failure(NotAllowed());
-  if (tactic.status is! Published) return const Failure(NotPlaceable());
+  if (tactic.status is! Published || tactic.set != tierList.patch.set) return const Failure(NotPlaceable());
   if (tier == Tier.s && _takenInS(tierList, tactics, besides: tactic.id) >= TierList.sCapacity) {
     return const Failure(TierFull(Tier.s, max: TierList.sCapacity));
   }

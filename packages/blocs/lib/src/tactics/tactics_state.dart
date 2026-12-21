@@ -100,7 +100,8 @@ final class TacticsLoaded extends TacticsState {
     final words = search.trim().toLowerCase();
     return [
       for (final t in user?.role == Role.creator ? mine : tactics)
-        if ((filter == null || t.status.kind == filter) &&
+        if (t.set == tierList.patch.set &&
+            (filter == null || t.status.kind == filter) &&
             (tier == null || tierList.tierOf(t) == tier) &&
             (t.title.toLowerCase().contains(words) || t.authorName.toLowerCase().contains(words)))
           t,

@@ -12,13 +12,14 @@ void main() {
   final now = DateTime.utc(2026, 10, 28, 12);
   const ahri = Champion(id: ChampionId('ahri'), name: 'Ahri', cost: 4);
 
-  Tactic tactic(String id, User author, TacticStatus status) => Tactic(
+  Tactic tactic(String id, User author, TacticStatus status, {String set = '18'}) => Tactic(
     id: TacticId(id),
     authorId: author.id,
     authorName: author.name,
     title: id,
     description: '',
     carry: ahri,
+    set: SetId(set),
     status: status,
     updatedAt: now,
   );
@@ -222,6 +223,29 @@ void main() {
       await refresh.handled;
     },
     verify: (bloc) => expect((bloc.state as TacticsLoaded).visible.map((t) => t.id), [const TacticId('t-2')]),
+  );
+
+  blocTest<TacticsBloc, TacticsState>(
+    'TacticsBloc keeps an older set among my tactics but leaves only the current set in the table',
+    build: () => blocWith(
+      FakeTactics(
+        tactics: [
+          tactic('t-1', marko, const Draft()),
+          tactic('t-2', marko, const Draft(), set: '17'),
+        ],
+      ),
+    ),
+    act: (bloc) => bloc.add(const TacticsRequested()),
+    skip: 1,
+    expect: () => [
+      isA<TacticsLoaded>()
+          .having(
+            (s) => s.mine.map((t) => t.id),
+            'mine',
+            unorderedEquals([const TacticId('t-1'), const TacticId('t-2')]),
+          )
+          .having((s) => s.visible.map((t) => t.id), 'visible', [const TacticId('t-1')]),
+    ],
   );
 
   blocTest<TacticsBloc, TacticsState>(

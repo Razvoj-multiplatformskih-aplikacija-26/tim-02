@@ -12,6 +12,7 @@ void main() {
     title: id,
     description: '',
     carry: ahri,
+    set: const SetId('18'),
     status: status,
     updatedAt: now,
   );
@@ -25,6 +26,10 @@ void main() {
   Map<Tier, List<String>> ids(Map<Tier, List<Tactic>> comps) => {
     for (final MapEntry(key: tier, value: tactics) in comps.entries) tier: [for (final t in tactics) t.id.value],
   };
+
+  test('takes the set from the patch id', () {
+    expect(const PatchId('19.2b').set, const SetId('19'));
+  });
 
   group('TierList.comps', () {
     test('groups published tactics by tier in placement order', () {

@@ -41,14 +41,19 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
     }
     for (final champion in seedCatalog.champions) {
       await session.execute(
-        Sql.named('INSERT INTO champions (id, name, cost) VALUES (@id, @name, @cost)'),
-        parameters: {'id': champion.id.value, 'name': champion.name, 'cost': champion.cost},
+        Sql.named('INSERT INTO champions (id, name, cost, set_id) VALUES (@id, @name, @cost, @set)'),
+        parameters: {
+          'id': champion.id.value,
+          'name': champion.name,
+          'cost': champion.cost,
+          'set': seedCatalog.set.value,
+        },
       );
     }
     for (final item in seedCatalog.items) {
       await session.execute(
-        Sql.named('INSERT INTO items (id, name) VALUES (@id, @name)'),
-        parameters: {'id': item.id.value, 'name': item.name},
+        Sql.named('INSERT INTO items (id, name, set_id) VALUES (@id, @name, @set)'),
+        parameters: {'id': item.id.value, 'name': item.name, 'set': seedCatalog.set.value},
       );
     }
     await session.execute(

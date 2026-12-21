@@ -126,6 +126,7 @@ final class TacticDto {
     required this.title,
     required this.description,
     required this.carry,
+    required this.set,
     required this.status,
     required this.updatedAt,
     required this.variants,
@@ -137,6 +138,7 @@ final class TacticDto {
   final String title;
   final String description;
   final ChampionDto carry;
+  final String set;
   final TacticStatusDto status;
   final DateTime updatedAt;
   final List<TacticVariantDto> variants;
@@ -148,6 +150,7 @@ final class TacticDto {
     'title': title,
     'description': description,
     'carry': carry.toJson(),
+    'set': set,
     'status': status.toJson(),
     'updatedAt': instantToJson(updatedAt),
     'variants': [for (final variant in variants) variant.toJson()],
@@ -160,6 +163,7 @@ final class TacticDto {
     title: jsonString(json, 'title'),
     description: jsonString(json, 'description'),
     carry: ChampionDto.fromJson(jsonObject(json['carry'])),
+    set: jsonString(json, 'set'),
     status: TacticStatusDto.fromJson(jsonObject(json['status'])),
     updatedAt: jsonInstant(json, 'updatedAt'),
     variants: [for (final variant in jsonObjects(json, 'variants')) TacticVariantDto.fromJson(variant)],

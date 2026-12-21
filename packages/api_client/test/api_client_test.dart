@@ -19,6 +19,7 @@ final published = Tactic(
   title: 'Elderwood Ezreal',
   description: '',
   carry: ahri,
+  set: const SetId('18'),
   status: Published(at: DateTime.utc(2026, 11, 20)),
   updatedAt: DateTime.utc(2026, 11, 20),
 );

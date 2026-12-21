@@ -1203,15 +1203,14 @@ class $StoredCatalogTable extends StoredCatalog
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $StoredCatalogTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  static const VerificationMeta _setIdMeta = const VerificationMeta('setId');
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
+  late final GeneratedColumn<String> setId = GeneratedColumn<String>(
+    'set_id',
     aliasedName,
     false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(1),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _contractMeta = const VerificationMeta(
     'contract',
@@ -1225,7 +1224,7 @@ class $StoredCatalogTable extends StoredCatalog
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, contract];
+  List<GeneratedColumn> get $columns => [setId, contract];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1238,8 +1237,13 @@ class $StoredCatalogTable extends StoredCatalog
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    if (data.containsKey('set_id')) {
+      context.handle(
+        _setIdMeta,
+        setId.isAcceptableOrUnknown(data['set_id']!, _setIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_setIdMeta);
     }
     if (data.containsKey('contract')) {
       context.handle(
@@ -1253,14 +1257,14 @@ class $StoredCatalogTable extends StoredCatalog
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {setId};
   @override
   StoredCatalogData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return StoredCatalogData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
+      setId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}set_id'],
       )!,
       contract: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -1277,19 +1281,22 @@ class $StoredCatalogTable extends StoredCatalog
 
 class StoredCatalogData extends DataClass
     implements Insertable<StoredCatalogData> {
-  final int id;
+  final String setId;
   final String contract;
-  const StoredCatalogData({required this.id, required this.contract});
+  const StoredCatalogData({required this.setId, required this.contract});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
+    map['set_id'] = Variable<String>(setId);
     map['contract'] = Variable<String>(contract);
     return map;
   }
 
   StoredCatalogCompanion toCompanion(bool nullToAbsent) {
-    return StoredCatalogCompanion(id: Value(id), contract: Value(contract));
+    return StoredCatalogCompanion(
+      setId: Value(setId),
+      contract: Value(contract),
+    );
   }
 
   factory StoredCatalogData.fromJson(
@@ -1298,7 +1305,7 @@ class StoredCatalogData extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return StoredCatalogData(
-      id: serializer.fromJson<int>(json['id']),
+      setId: serializer.fromJson<String>(json['setId']),
       contract: serializer.fromJson<String>(json['contract']),
     );
   }
@@ -1306,16 +1313,19 @@ class StoredCatalogData extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
+      'setId': serializer.toJson<String>(setId),
       'contract': serializer.toJson<String>(contract),
     };
   }
 
-  StoredCatalogData copyWith({int? id, String? contract}) =>
-      StoredCatalogData(id: id ?? this.id, contract: contract ?? this.contract);
+  StoredCatalogData copyWith({String? setId, String? contract}) =>
+      StoredCatalogData(
+        setId: setId ?? this.setId,
+        contract: contract ?? this.contract,
+      );
   StoredCatalogData copyWithCompanion(StoredCatalogCompanion data) {
     return StoredCatalogData(
-      id: data.id.present ? data.id.value : this.id,
+      setId: data.setId.present ? data.setId.value : this.setId,
       contract: data.contract.present ? data.contract.value : this.contract,
     );
   }
@@ -1323,58 +1333,72 @@ class StoredCatalogData extends DataClass
   @override
   String toString() {
     return (StringBuffer('StoredCatalogData(')
-          ..write('id: $id, ')
+          ..write('setId: $setId, ')
           ..write('contract: $contract')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, contract);
+  int get hashCode => Object.hash(setId, contract);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StoredCatalogData &&
-          other.id == this.id &&
+          other.setId == this.setId &&
           other.contract == this.contract);
 }
 
 class StoredCatalogCompanion extends UpdateCompanion<StoredCatalogData> {
-  final Value<int> id;
+  final Value<String> setId;
   final Value<String> contract;
+  final Value<int> rowid;
   const StoredCatalogCompanion({
-    this.id = const Value.absent(),
+    this.setId = const Value.absent(),
     this.contract = const Value.absent(),
+    this.rowid = const Value.absent(),
   });
   StoredCatalogCompanion.insert({
-    this.id = const Value.absent(),
+    required String setId,
     required String contract,
-  }) : contract = Value(contract);
+    this.rowid = const Value.absent(),
+  }) : setId = Value(setId),
+       contract = Value(contract);
   static Insertable<StoredCatalogData> custom({
-    Expression<int>? id,
+    Expression<String>? setId,
     Expression<String>? contract,
+    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (id != null) 'id': id,
+      if (setId != null) 'set_id': setId,
       if (contract != null) 'contract': contract,
+      if (rowid != null) 'rowid': rowid,
     });
   }
 
-  StoredCatalogCompanion copyWith({Value<int>? id, Value<String>? contract}) {
+  StoredCatalogCompanion copyWith({
+    Value<String>? setId,
+    Value<String>? contract,
+    Value<int>? rowid,
+  }) {
     return StoredCatalogCompanion(
-      id: id ?? this.id,
+      setId: setId ?? this.setId,
       contract: contract ?? this.contract,
+      rowid: rowid ?? this.rowid,
     );
   }
 
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
+    if (setId.present) {
+      map['set_id'] = Variable<String>(setId.value);
     }
     if (contract.present) {
       map['contract'] = Variable<String>(contract.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
     }
     return map;
   }
@@ -1382,8 +1406,9 @@ class StoredCatalogCompanion extends UpdateCompanion<StoredCatalogData> {
   @override
   String toString() {
     return (StringBuffer('StoredCatalogCompanion(')
-          ..write('id: $id, ')
-          ..write('contract: $contract')
+          ..write('setId: $setId, ')
+          ..write('contract: $contract, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -1875,28 +1900,26 @@ typedef $$SignedInUsersTableProcessedTableManager =
       SignedInUser,
       PrefetchHooks Function()
     >;
-typedef $$OutboxTableCreateCompanionBuilder =
-    OutboxCompanion Function({
-      Value<int> id,
-      required String idempotencyKey,
-      required String authorId,
-      required String tacticId,
-      required String change,
-      required String fromStatus,
-      required DateTime basedOn,
-      Value<String?> problem,
-    });
-typedef $$OutboxTableUpdateCompanionBuilder =
-    OutboxCompanion Function({
-      Value<int> id,
-      Value<String> idempotencyKey,
-      Value<String> authorId,
-      Value<String> tacticId,
-      Value<String> change,
-      Value<String> fromStatus,
-      Value<DateTime> basedOn,
-      Value<String?> problem,
-    });
+typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
+  Value<int> id,
+  required String idempotencyKey,
+  required String authorId,
+  required String tacticId,
+  required String change,
+  required String fromStatus,
+  required DateTime basedOn,
+  Value<String?> problem,
+});
+typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
+  Value<int> id,
+  Value<String> idempotencyKey,
+  Value<String> authorId,
+  Value<String> tacticId,
+  Value<String> change,
+  Value<String> fromStatus,
+  Value<DateTime> basedOn,
+  Value<String?> problem,
+});
 
 class $$OutboxTableFilterComposer
     extends Composer<_$LocalDatabase, $OutboxTable> {
@@ -2128,9 +2151,17 @@ typedef $$OutboxTableProcessedTableManager =
       PrefetchHooks Function()
     >;
 typedef $$StoredCatalogTableCreateCompanionBuilder =
-    StoredCatalogCompanion Function({Value<int> id, required String contract});
+    StoredCatalogCompanion Function({
+      required String setId,
+      required String contract,
+      Value<int> rowid,
+    });
 typedef $$StoredCatalogTableUpdateCompanionBuilder =
-    StoredCatalogCompanion Function({Value<int> id, Value<String> contract});
+    StoredCatalogCompanion Function({
+      Value<String> setId,
+      Value<String> contract,
+      Value<int> rowid,
+    });
 
 class $$StoredCatalogTableFilterComposer
     extends Composer<_$LocalDatabase, $StoredCatalogTable> {
@@ -2141,8 +2172,8 @@ class $$StoredCatalogTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
+  ColumnFilters<String> get setId => $composableBuilder(
+    column: $table.setId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2161,8 +2192,8 @@ class $$StoredCatalogTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
+  ColumnOrderings<String> get setId => $composableBuilder(
+    column: $table.setId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2181,8 +2212,8 @@ class $$StoredCatalogTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<String> get setId =>
+      $composableBuilder(column: $table.setId, builder: (column) => column);
 
   GeneratedColumn<String> get contract =>
       $composableBuilder(column: $table.contract, builder: (column) => column);
@@ -2225,14 +2256,24 @@ class $$StoredCatalogTableTableManager
               $$StoredCatalogTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<int> id = const Value.absent(),
+                Value<String> setId = const Value.absent(),
                 Value<String> contract = const Value.absent(),
-              }) => StoredCatalogCompanion(id: id, contract: contract),
+                Value<int> rowid = const Value.absent(),
+              }) => StoredCatalogCompanion(
+                setId: setId,
+                contract: contract,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
-                Value<int> id = const Value.absent(),
+                required String setId,
                 required String contract,
-              }) => StoredCatalogCompanion.insert(id: id, contract: contract),
+                Value<int> rowid = const Value.absent(),
+              }) => StoredCatalogCompanion.insert(
+                setId: setId,
+                contract: contract,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),

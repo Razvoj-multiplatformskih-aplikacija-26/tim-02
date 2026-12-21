@@ -7,5 +7,5 @@ final class GetCatalog {
 
   final CatalogRepository catalog;
 
-  Future<Catalog> call() => catalog.catalog();
+  Future<Catalog> call({SetId? set}) => catalog.catalog(set: set);
 }

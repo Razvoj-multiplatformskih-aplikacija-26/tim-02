@@ -29,6 +29,7 @@ List<Tactic> seedTactics(DateTime now) {
     title: title,
     description: description,
     carry: carry,
+    set: set18,
     status: status,
     updatedAt: daysAgo(updated),
     variants: seedVariants[TacticId(id)] ?? const [],

@@ -15,6 +15,7 @@ final tactic = TacticDto(
   title: 'Ahri na nivou 8',
   description: 'Brzi nivo 8.',
   carry: ahri,
+  set: '18',
   status: TacticStatusDto(
     kind: TacticStatusDto.hidden,
     at: DateTime.utc(2026, 11, 20, 18),

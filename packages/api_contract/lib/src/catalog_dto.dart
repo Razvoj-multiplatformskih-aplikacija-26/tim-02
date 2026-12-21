@@ -26,17 +26,20 @@ final class ItemDto {
 }
 
 final class CatalogDto {
-  const CatalogDto({required this.champions, required this.items});
+  const CatalogDto({required this.set, required this.champions, required this.items});
 
+  final String set;
   final List<ChampionDto> champions;
   final List<ItemDto> items;
 
   Map<String, Object?> toJson() => {
+    'set': set,
     'champions': [for (final champion in champions) champion.toJson()],
     'items': [for (final item in items) item.toJson()],
   };
 
   factory CatalogDto.fromJson(Map<String, Object?> json) => CatalogDto(
+    set: jsonString(json, 'set'),
     champions: [for (final champion in jsonObjects(json, 'champions')) ChampionDto.fromJson(champion)],
     items: [for (final item in jsonObjects(json, 'items')) ItemDto.fromJson(item)],
   );

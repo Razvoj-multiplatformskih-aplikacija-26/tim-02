@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:api_contract/api_contract.dart';
+import 'package:api_mapping/api_mapping.dart';
+import 'package:demo_data/demo_data.dart';
 import 'package:domain/domain.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,7 +71,8 @@ final class FakeServerChanges implements TacticChangeSender {
 
 final class UnreachableCatalog implements CatalogRepository {
   @override
-  Future<Catalog> catalog() async => throw const RepositoryException('down', failure: RepositoryFailure.unreachable);
+  Future<Catalog> catalog({SetId? set}) async =>
+      throw const RepositoryException('down', failure: RepositoryFailure.unreachable);
 }
 
 const version1 = [
@@ -76,6 +80,13 @@ const version1 = [
   'CREATE TABLE "stored_tier_lists" ("patch" TEXT NOT NULL, "contract" TEXT NOT NULL, "refreshed_at" TEXT NOT NULL, '
       'PRIMARY KEY ("patch"))',
   'CREATE TABLE "signed_in_users" ("id" TEXT NOT NULL, "contract" TEXT NOT NULL, PRIMARY KEY ("id"))',
+];
+
+const version3 = [
+  'CREATE TABLE "outbox" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "idempotency_key" TEXT NOT NULL UNIQUE, '
+      '"author_id" TEXT NOT NULL, "tactic_id" TEXT NOT NULL, "change" TEXT NOT NULL, "from_status" TEXT NOT NULL, '
+      '"based_on" TEXT NOT NULL, "problem" TEXT NULL)',
+  'CREATE TABLE "stored_catalog" ("id" INTEGER NOT NULL DEFAULT 1, "contract" TEXT NOT NULL, PRIMARY KEY ("id"))',
 ];
 
 void main() {
@@ -261,6 +272,37 @@ void main() {
     expect(await old.select(old.storedTactics).get(), hasLength(1));
     expect(await old.select(old.outbox).get(), isEmpty);
     expect(await old.select(old.storedCatalog).get(), isEmpty);
+  });
+
+  test('a database from before sets opens with the stored tactics, the queue and the catalog in set 18', () async {
+    final tactic = jsonEncode(seedTactics(now).first.toDto().toJson()..remove('set'));
+    final catalog = jsonEncode(seedCatalog.toDto().toJson()..remove('set'));
+    final old = LocalDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          for (final statement in [...version1, ...version3]) {
+            raw.execute(statement);
+          }
+          raw
+            ..execute('INSERT INTO stored_tactics VALUES (?, ?)', ['t-01', tactic])
+            ..execute(
+              'INSERT INTO outbox (idempotency_key, author_id, tactic_id, change, from_status, based_on) '
+              "VALUES ('k', 'u-marko', 't-01', ?, 'draft', '2026-12-14T13:32:00.000Z')",
+              [tactic],
+            )
+            ..execute('INSERT INTO stored_catalog (contract) VALUES (?)', [catalog])
+            ..execute('PRAGMA user_version = 3');
+        },
+      ),
+    );
+    addTearDown(old.close);
+
+    Tactic read(String json) => TacticDto.fromJson(jsonDecode(json) as Map<String, Object?>).toDomain();
+    expect(read((await old.select(old.storedTactics).getSingle()).contract).set, const SetId('18'));
+    expect(read((await old.select(old.outbox).getSingle()).change).set, const SetId('18'));
+    final stored = await old.select(old.storedCatalog).getSingle();
+    expect(stored.setId, '18');
+    expect(CatalogDto.fromJson(jsonDecode(stored.contract) as Map<String, Object?>).toDomain(), seedCatalog);
   });
 
   Future<Tactic> draftOffline() async {

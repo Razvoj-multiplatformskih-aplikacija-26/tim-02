@@ -24,11 +24,12 @@ final class Item extends Equatable {
 }
 
 final class Catalog extends Equatable {
-  const Catalog({required this.champions, required this.items});
+  const Catalog({required this.set, required this.champions, required this.items});
 
+  final SetId set;
   final List<Champion> champions;
   final List<Item> items;
 
   @override
-  List<Object?> get props => [champions, items];
+  List<Object?> get props => [set, champions, items];
 }

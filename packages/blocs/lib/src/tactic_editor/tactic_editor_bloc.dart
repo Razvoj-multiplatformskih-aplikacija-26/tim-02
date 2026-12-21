@@ -13,7 +13,12 @@ final class TacticEditorBloc extends Bloc<TacticEditorEvent, TacticEditorState> 
     : super(TacticEditorState.of(tactic)) {
     on<TacticEditorStarted>((event, emit) async {
       try {
-        emit(state.copyWith(catalog: await getCatalog(), status: TacticEditorStatus.editing));
+        emit(
+          state.copyWith(
+            catalog: await getCatalog(set: state.tactic.set),
+            status: TacticEditorStatus.editing,
+          ),
+        );
       } on Exception {
         emit(state.copyWith(status: TacticEditorStatus.failed));
       }

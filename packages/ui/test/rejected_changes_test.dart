@@ -12,6 +12,7 @@ void main() {
     title: 'Fae Ezreal',
     description: '',
     carry: const Champion(id: ChampionId('TFT18_Ezreal'), name: 'Ezreal', cost: 4),
+    set: const SetId('18'),
     status: Archived(at: now),
     updatedAt: now,
   );

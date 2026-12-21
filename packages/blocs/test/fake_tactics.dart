@@ -60,5 +60,6 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   }
 
   @override
-  Future<Catalog> catalog() async => const Catalog(champions: [], items: []);
+  Future<Catalog> catalog({SetId? set}) async =>
+      Catalog(set: set ?? const SetId('18'), champions: const [], items: const []);
 }

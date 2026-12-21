@@ -14,6 +14,7 @@ void main() {
     title: 't-1',
     description: '',
     carry: ahri,
+    set: const SetId('18'),
     status: status,
     updatedAt: now,
   );
