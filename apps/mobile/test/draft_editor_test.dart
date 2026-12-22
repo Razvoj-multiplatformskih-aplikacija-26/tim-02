@@ -27,7 +27,7 @@ void main() {
   Future<void> openDraft(WidgetTester tester, String title) async {
     await pumpOnPhone(tester);
     await openTab(tester, 'Moje kompozicije');
-    await tester.scrollUntilVisible(find.text(title), 300);
+    await tester.scrollUntilVisible(find.text(title).hitTestable(), 300);
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
   }
@@ -55,12 +55,12 @@ void main() {
     await chooseHex(tester, 'Red 1, kolona 1');
     await pick(tester, 'Šampion', 'Ahri');
     final message = 'Šampion može nositi najviše ${Unit.maxItems} predmeta.';
-    for (final item in seedCatalog.items.take(Unit.maxItems)) {
+    for (final item in set19Catalog.items.take(Unit.maxItems)) {
       await pick(tester, 'Dodaj predmet', item.name);
     }
     expect(find.text(message), findsNothing);
 
-    await pick(tester, 'Dodaj predmet', seedCatalog.items[Unit.maxItems].name);
+    await pick(tester, 'Dodaj predmet', set19Catalog.items[Unit.maxItems].name);
     expect(find.text(message), findsOneWidget);
     semantics.dispose();
   });
@@ -115,15 +115,15 @@ void main() {
   });
 
   testWidgets('renames a draft without adding another', (tester) async {
-    await openDraft(tester, 'Defender Cassiopeia');
+    await openDraft(tester, 'Goth Vladdies');
     expect(find.text('UREDI NACRT'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Naslov'), 'Cassiopeia tank');
+    await tester.enterText(find.widgetWithText(TextField, 'Naslov'), 'Malzahar tank');
     await tester.tap(find.text('Sačuvaj'));
     await tester.pumpAndSettle();
-    expect(find.text('Cassiopeia tank'), findsOneWidget);
-    expect(find.text('Defender Cassiopeia'), findsNothing);
-    expect(find.text('Riftbeast nivo 9'), findsOneWidget);
+    expect(find.text('Malzahar tank'), findsOneWidget);
+    expect(find.text('Goth Vladdies'), findsNothing);
+    expect(find.text('Foxtrot Ahri'), findsOneWidget);
   });
 
   testWidgets('keeps the edits and says why when a draft cannot be saved', (tester) async {
@@ -132,11 +132,11 @@ void main() {
     addTearDown(tester.view.reset);
     final dependencies = await pumpApp(tester);
     await openTab(tester, 'Moje kompozicije');
-    await tester.scrollUntilVisible(find.text('Defender Cassiopeia'), 300);
-    await tester.tap(find.text('Defender Cassiopeia'));
+    await tester.scrollUntilVisible(find.text('Goth Vladdies').hitTestable(), 300);
+    await tester.tap(find.text('Goth Vladdies'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, 'Naslov'), 'Cassiopeia tank');
+    await tester.enterText(find.widgetWithText(TextField, 'Naslov'), 'Malzahar tank');
     dependencies.fakeTactics!.failingRequests = 1;
     await tester.tap(find.text('Sačuvaj'));
     await tester.pumpAndSettle();
@@ -144,11 +144,11 @@ void main() {
     expect(find.text('Izmena nije sačuvana. Podaci trenutno nisu dostupni.'), findsOneWidget);
     expect(find.textContaining('Osveženo'), findsOneWidget);
     expect(find.text('UREDI NACRT'), findsOneWidget);
-    expect(find.text('Cassiopeia tank'), findsOneWidget);
+    expect(find.text('Malzahar tank'), findsOneWidget);
   });
 
   testWidgets('brings a removed champion back with Poništi and deletes the draft after confirming', (tester) async {
-    await openDraft(tester, 'Defender Cassiopeia');
+    await openDraft(tester, 'Goth Vladdies');
     final remove = find.byTooltip('Ukloni').first;
     await tester.ensureVisible(remove);
     await tester.pumpAndSettle();
@@ -161,30 +161,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Odbaciti izmene?'), findsNothing);
 
-    await tester.tap(find.text('Defender Cassiopeia'));
+    await tester.tap(find.text('Goth Vladdies'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Obriši nacrt'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Obriši'));
     await tester.pumpAndSettle();
     expect(find.text('Nacrt je obrisan.'), findsOneWidget);
-    expect(find.text('Defender Cassiopeia'), findsNothing);
+    expect(find.text('Goth Vladdies'), findsNothing);
   });
 
   testWidgets("saves another creator's tactic as my draft", (tester) async {
     await pumpOnPhone(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sačuvaj kao nacrt'));
     await tester.pumpAndSettle();
     expect(find.text('NOVI NACRT'), findsOneWidget);
-    expect(find.text('Draven na nivou 9'), findsOneWidget);
+    expect(find.text('Renegade Reroll'), findsOneWidget);
 
     await tester.tap(find.text('Sačuvaj'));
     await tester.pumpAndSettle();
     expect(find.text('Nacrt je sačuvan.'), findsOneWidget);
     expect(find.text('MOJE KOMPOZICIJE'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Draven na nivou 9'), 300);
+    await tester.scrollUntilVisible(find.text('Renegade Reroll'), 300);
     expect(find.text('NACRTI'), findsOneWidget);
   });
 }

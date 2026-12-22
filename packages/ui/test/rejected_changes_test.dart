@@ -11,8 +11,8 @@ void main() {
     authorName: 'Marko',
     title: 'Fae Ezreal',
     description: '',
-    carry: const Champion(id: ChampionId('TFT18_Ezreal'), name: 'Ezreal', cost: 4),
-    set: const SetId('18'),
+    carry: const Champion(id: ChampionId('DA_Ezreal19'), name: 'Ezreal', cost: 4),
+    set: const SetId('19'),
     status: Archived(at: now),
     updatedAt: now,
   );

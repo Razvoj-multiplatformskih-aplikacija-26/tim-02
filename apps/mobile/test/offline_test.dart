@@ -131,8 +131,8 @@ void main() {
         isNull,
         emitsThrough(
           isA<TacticsSnapshot>()
-              .having((s) => s.tactics, 'tactics', hasLength(30))
-              .having((s) => s.tierList.patch, 'patch', const PatchId('18.5c'))
+              .having((s) => s.tactics, 'tactics', hasLength(47))
+              .having((s) => s.tierList.patch, 'patch', const PatchId('19.2b'))
               .having((s) => s.refreshedAt, 'refreshedAt', now),
         ),
       ]),
@@ -149,7 +149,7 @@ void main() {
     await expectLater(tactics.refresh(), throwsA(isA<RepositoryException>()));
 
     final stored = await tactics.watch().first;
-    expect(stored?.tactics, hasLength(30));
+    expect(stored?.tactics, hasLength(47));
     expect(stored?.refreshedAt, now);
   });
 
@@ -276,7 +276,7 @@ void main() {
 
   test('a database from before sets opens with the stored tactics, the queue and the catalog in set 18', () async {
     final tactic = jsonEncode(seedTactics(now).first.toDto().toJson()..remove('set'));
-    final catalog = jsonEncode(seedCatalog.toDto().toJson()..remove('set'));
+    final catalog = jsonEncode(set19Catalog.toDto().toJson()..remove('set'));
     final old = LocalDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -302,7 +302,10 @@ void main() {
     expect(read((await old.select(old.outbox).getSingle()).change).set, const SetId('18'));
     final stored = await old.select(old.storedCatalog).getSingle();
     expect(stored.setId, '18');
-    expect(CatalogDto.fromJson(jsonDecode(stored.contract) as Map<String, Object?>).toDomain(), seedCatalog);
+    expect(
+      CatalogDto.fromJson(jsonDecode(stored.contract) as Map<String, Object?>).toDomain().champions,
+      set19Catalog.champions,
+    );
   });
 
   Future<Tactic> draftOffline() async {

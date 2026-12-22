@@ -10,7 +10,7 @@ import 'package:test/test.dart';
 import 'package:use_cases/use_cases.dart';
 
 const ana = User(id: UserId('u-ana'), name: 'Ana', role: Role.admin);
-const ahri = Champion(id: ChampionId('DA_18_Ahri'), name: 'Ahri', cost: 4);
+const ahri = Champion(id: ChampionId('DA_19_Ahri'), name: 'Ahri', cost: 4);
 
 final published = Tactic(
   id: const TacticId('t-05'),
@@ -19,7 +19,7 @@ final published = Tactic(
   title: 'Elderwood Ezreal',
   description: '',
   carry: ahri,
-  set: const SetId('18'),
+  set: const SetId('19'),
   status: Published(at: DateTime.utc(2026, 11, 20)),
   updatedAt: DateTime.utc(2026, 11, 20),
 );

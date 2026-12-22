@@ -42,22 +42,19 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
         },
       );
     }
-    for (final champion in seedCatalog.champions) {
-      await session.execute(
-        Sql.named('INSERT INTO champions (id, name, cost, set_id) VALUES (@id, @name, @cost, @set)'),
-        parameters: {
-          'id': champion.id.value,
-          'name': champion.name,
-          'cost': champion.cost,
-          'set': seedCatalog.set.value,
-        },
-      );
-    }
-    for (final item in seedCatalog.items) {
-      await session.execute(
-        Sql.named('INSERT INTO items (id, name, set_id) VALUES (@id, @name, @set)'),
-        parameters: {'id': item.id.value, 'name': item.name, 'set': seedCatalog.set.value},
-      );
+    for (final catalog in seedCatalogs) {
+      for (final champion in catalog.champions) {
+        await session.execute(
+          Sql.named('INSERT INTO champions (id, name, cost, set_id) VALUES (@id, @name, @cost, @set)'),
+          parameters: {'id': champion.id.value, 'name': champion.name, 'cost': champion.cost, 'set': catalog.set.value},
+        );
+      }
+      for (final item in catalog.items) {
+        await session.execute(
+          Sql.named('INSERT INTO items (id, name, set_id) VALUES (@id, @name, @set)'),
+          parameters: {'id': item.id.value, 'name': item.name, 'set': catalog.set.value},
+        );
+      }
     }
     for (final patch in seedPatches) {
       await session.execute(
@@ -77,5 +74,10 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       await store.insert(tactic);
     }
     await store.replacePlacements(seedTierList);
+    for (final patch in seedPatches) {
+      for (final move in patch.moves) {
+        await store.recordMove(patch.id, move.tactic, from: move.from, to: move.to);
+      }
+    }
   });
 }

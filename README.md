@@ -68,7 +68,7 @@ Završene su prve tri kontrolne tačke: mobilna aplikacija i backoffice rade nad
 | Šta vidi zakasneli | 409 `tier-full` sa granicom, poruka „Tier S je pun (najviše 3 kompozicije).“ i ponovo učitan raspored | Tiho prepisivanje; izbacivanje najstarije kompozicije iz S |
 | Šta vidi koja uloga | Bez prijave i korisnik: objavljene; kreator: i svoje; administrator: sve | Sve svima, uz filtriranje na klijentu |
 | Vreme i stanja na mreži | ISO-8601 u UTC; stanje kao objekat sa `kind` i podacima | Unix sekunde; stanje kao goli string |
-| Deo velike liste | Cela lista (oko 30 taktika) | `offset` / `limit`, koji dolazi sa javnim vebom |
+| Deo velike liste | Cela lista (oko 50 taktika) | `offset` / `limit`, koji dolazi sa javnim vebom |
 | Tuđa promena | Osvežavanje (povlačenje, Osveži i F5, posle svake akcije) | WebSocket ili SSE |
 | Fotografije i fajlovi | Nema ih; ikonice su lokalne | — |
 | Pregledač | CORS i httpOnly cookie na serveru | Token u `localStorage` |
@@ -83,7 +83,7 @@ Bez mreže radi mobilna aplikacija. Igrač otvara kompozicije bilo gde, na mobil
 | Pitanje | Naš izbor | Odbačeno |
 | --- | --- | --- |
 | Ekrani bez mreže | Kompozicije, Moje kompozicije sa arhivom, detalj i uređivač postojećeg nacrta, svi samo iz baze na telefonu (drift) | Prijava, Novi nacrt i Sačuvaj kao nacrt (id daje server), Obriši nacrt (konačno), ceo backoffice |
-| Šta se čuva | Ono što je server poslednje vratio prijavljenom korisniku (oko 30 taktika sa svim varijantama), tier lista, katalog i korisnik, kao JSON iz ugovora | Keš pojedinačnih ekrana; sami HTTP odgovori |
+| Šta se čuva | Ono što je server poslednje vratio prijavljenom korisniku (oko 50 taktika sa svim varijantama), tier lista, katalog i korisnik, kao JSON iz ugovora | Keš pojedinačnih ekrana; sami HTTP odgovori |
 | Odjava i istek prijave | Brišu korisnika, taktike i tier listu; javni katalog i red promena ostaju | Brisanje promena koje čekaju; zadržavanje podataka |
 | Promene bez mreže | Arhiviraj i izmena postojećeg nacrta, odmah vidljive uz oznaku „Čeka slanje“ | Objavljivanje, skrivanje i tier lista (odluke administratora i servera), novi nacrt, brisanje |
 | Čije vreme važi | Serverovo, kada promena stigne; do tada telefon prikazuje svoje | Vreme telefona, kome treba ograničenje za pogrešan sat |
@@ -105,7 +105,7 @@ Promena se ne gubi tiho: odjava je ne briše (sa promenama koje čekaju aplikaci
 
 **Konflikti.** Prva promena pobeđuje. Promena stanja važi samo iz stanja u kome je napravljena (telo nosi `from`), a izmena samo nad verzijom na kojoj je napravljena (`basedOn`, vreme poslednje izmene). Ako je taktika već u stanju koje promena traži, na primer arhivirana dvaput, to je ista namera: server odgovara uspehom i stanjem zapisanim prvi put. Primer: Marko bez mreže arhivira objavljenu taktiku, a Ana je u backoffice-u u međuvremenu sakrije. Kada se veza vrati, server odbija arhiviranje sa 409 `invalid-transition` i taktika je sakrivena na oba uređaja.
 
-**Odbijena promena.** Na obe kartice mobilne aplikacije pojavljuje se traka, na primer „Server nije prihvatio arhiviranje „Renegade Qiyana“. Taktiku je u međuvremenu sakrio administrator. Prikazano je stanje sa servera.“, sa dugmetom U redu. Traka ostaje i posle ponovnog pokretanja, dok je autor ne zatvori. „Nema veze sa serverom.“ je posebna poruka: traka na dnu tada kaže od kada su prikazani podaci i nudi Pokušaj ponovo.
+**Odbijena promena.** Na obe kartice mobilne aplikacije pojavljuje se traka, na primer „Server nije prihvatio arhiviranje „Ashe Lulu“. Taktiku je u međuvremenu sakrio administrator. Prikazano je stanje sa servera.“, sa dugmetom U redu. Traka ostaje i posle ponovnog pokretanja, dok je autor ne zatvori. „Nema veze sa serverom.“ je posebna poruka: traka na dnu tada kaže od kada su prikazani podaci i nudi Pokušaj ponovo.
 
 **Plugin.** `plugins/screen_awake` je naš plugin: Kotlin preko Pigeon-a postavlja `FLAG_KEEP_SCREEN_ON` dok je otvoren detalj kompozicije i dugme u zaglavlju uključeno, jer telefon leži pored tastature dok igra traje na računaru. Aplikacija ga koristi preko porta `ScreenAwake`, a plugin je adapter. Dozvola nije potrebna. Na Windows-u plugin nema implementaciju: aplikacija radi, a dugme na dodir kaže „Ovaj uređaj ne može da drži ekran uključen.“
 

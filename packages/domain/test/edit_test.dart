@@ -22,7 +22,7 @@ void main() {
       .place(Placement(unit: Unit.parse(ahri).valueOrNull!, position: HexPosition.parse(0, 3).valueOrNull!))
       .valueOrNull!;
 
-  Tactic tactic(String id, TacticStatus status, {String set = '18'}) => Tactic(
+  Tactic tactic(String id, TacticStatus status, {String set = '19'}) => Tactic(
     id: TacticId(id),
     authorId: marko.id,
     authorName: marko.name,
@@ -75,7 +75,7 @@ void main() {
   group('draftTactic', () {
     Result<Tactic> draft({String title = 'Moj nacrt', List<TacticVariant>? variants}) => draftTactic(
       id: const TacticId('t-9'),
-      set: const SetId('18'),
+      set: const SetId('19'),
       by: marko,
       title: title,
       variants: variants ?? [variant(board)],
@@ -88,7 +88,7 @@ void main() {
       expect(made?.authorId, marko.id);
       expect(made?.title, 'Moj nacrt');
       expect(made?.carry, ahri);
-      expect(made?.set, const SetId('18'));
+      expect(made?.set, const SetId('19'));
     });
 
     test('needs a title and champions on the final board', () {
@@ -107,7 +107,7 @@ void main() {
 
   group('placeTactic', () {
     const list = TierList(
-      patch: PatchId('18.5c'),
+      patch: PatchId('19.2b'),
       placements: [
         TierPlacement(tactic: TacticId('t-1'), tier: Tier.s),
         TierPlacement(tactic: TacticId('t-2'), tier: Tier.a),
@@ -154,7 +154,7 @@ void main() {
 
     group('tier S holds at most ${TierList.sCapacity} comps', () {
       const full = TierList(
-        patch: PatchId('18.5c'),
+        patch: PatchId('19.2b'),
         placements: [
           TierPlacement(tactic: TacticId('t-1'), tier: Tier.s),
           TierPlacement(tactic: TacticId('t-2'), tier: Tier.s),

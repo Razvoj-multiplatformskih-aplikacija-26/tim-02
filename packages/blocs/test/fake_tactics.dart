@@ -8,7 +8,7 @@ const ana = User(id: UserId('u-ana'), name: 'Ana', role: Role.admin);
 final class FakeTactics implements TacticRepository, CatalogRepository {
   FakeTactics({
     List<Tactic> tactics = const [],
-    this.tierList = const TierList(patch: PatchId('18.5c'), placements: []),
+    this.tierList = const TierList(patch: PatchId('19.2b'), placements: []),
     this.failing = false,
   }) : tactics = List.of(tactics);
 
@@ -64,5 +64,5 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
 
   @override
   Future<Catalog> catalog({SetId? set}) async =>
-      Catalog(set: set ?? const SetId('18'), champions: const [], items: const []);
+      Catalog(set: set ?? const SetId('19'), champions: const [], items: const []);
 }

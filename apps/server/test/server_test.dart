@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:api_contract/api_contract.dart';
+import 'package:demo_data/demo_data.dart';
 import 'package:http/http.dart' as http;
 import 'package:postgres/postgres.dart';
 import 'package:relic/relic.dart' show IOAdapter, RelicServer;
@@ -129,9 +130,9 @@ void main() {
   test('two admins putting a comp into the last place in S at the same moment: exactly one gets it', () async {
     final ana = await logIn('ana');
     final ivana = await logIn('admin2');
-    expect((await place(ana, 't-07', 's')).statusCode, 200);
+    expect((await place(ana, 't-37', 's')).statusCode, 200);
 
-    final answers = await Future.wait([place(ana, 't-05', 's'), place(ivana, 't-06', 's')]);
+    final answers = await Future.wait([place(ana, 't-35', 's'), place(ivana, 't-36', 's')]);
 
     expect(answers.map((answer) => answer.statusCode), unorderedEquals([200, 409]));
     final refused = bodyOf(answers.firstWhere((answer) => answer.statusCode == 409));
@@ -145,7 +146,7 @@ void main() {
     final ana = await logIn('ana');
     final ivana = await logIn('admin2');
 
-    final answers = await Future.wait([hide(ana, 't-04'), hide(ivana, 't-04')]);
+    final answers = await Future.wait([hide(ana, 't-34'), hide(ivana, 't-34')]);
 
     expect(answers.map((answer) => answer.statusCode), unorderedEquals([200, 409]));
     expect(
@@ -158,10 +159,10 @@ void main() {
     'a player may neither hide a comp nor learn that a draft exists, and a creator may not archive the comp of another',
     () async {
       final player = await logIn('korisnik1');
-      final hidden = await hide(player, 't-07');
-      final placed = await place(player, 't-02', 'a');
+      final hidden = await hide(player, 't-37');
+      final placed = await place(player, 't-32', 'a');
       final archived = await http.post(
-        base.replace(path: ApiPaths.archive('t-07')),
+        base.replace(path: ApiPaths.archive('t-37')),
         headers: as(await logIn('luka')),
         body: changedFrom(TacticStatusDto.published),
       );
@@ -173,7 +174,7 @@ void main() {
 
   test('a unit with four items sent around the app is refused by the same rule as in the app', () async {
     final marko = await logIn('marko');
-    final stored = await tactic(marko, 't-07');
+    final stored = await tactic(marko, 't-37');
     final [first, ...rest] = stored.variants.first.lineup;
     final overloaded = PlacementDto(
       row: first.row,
@@ -194,7 +195,7 @@ void main() {
 
   test('a champion the catalog lacks or with a changed name or cost is refused; the stored board is saved', () async {
     final marko = await logIn('marko');
-    final stored = await tactic(marko, 't-07');
+    final stored = await tactic(marko, 't-37');
     final [first, ...rest] = stored.variants.first.lineup;
     PlacementDto withChampion(ChampionDto champion) => PlacementDto(
       row: first.row,
@@ -218,12 +219,14 @@ void main() {
   });
 
   test('the catalog is the current set unless another set is asked for', () async {
-    final current = bodyOf(await http.get(base.replace(path: ApiPaths.catalog)));
-    final older = bodyOf(await http.get(base.replace(path: ApiPaths.catalog, queryParameters: {'set': '17'})));
+    Future<Map<String, Object?>> catalog([String? set]) async =>
+        bodyOf(await http.get(base.replace(path: ApiPaths.catalog, queryParameters: {'set': ?set})));
+    Set<String> champions(Map<String, Object?> json) => {
+      for (final champion in CatalogDto.fromJson(json).champions) champion.id,
+    };
 
-    expect(current['set'], '18');
-    expect(current['champions'], isNotEmpty);
-    expect(older, {'set': '17', 'champions': <Object?>[], 'items': <Object?>[]});
+    expect(champions(await catalog()), {for (final champion in set19Catalog.champions) champion.id.value});
+    expect(await catalog('17'), {'set': '17', 'champions': <Object?>[], 'items': <Object?>[]});
   });
 
   test('a comp moved twice in one patch shows one move from where the patch began, and none once back', () async {
@@ -235,13 +238,13 @@ void main() {
     }
 
     final tierList = TierListDto.fromJson(bodyOf(await http.get(base.replace(path: ApiPaths.tierList))));
-    final start = tierList.placements.firstWhere((placement) => placement.tacticId == 't-12').tier;
+    final start = tierList.placements.firstWhere((placement) => placement.tacticId == 't-42').tier;
     final other = start == 'b' ? 'c' : 'b';
-    await place(ana, 't-12', 'situational');
-    await place(ana, 't-12', other);
-    final moved = await moveOf('t-12');
-    await place(ana, 't-12', start);
-    final back = await moveOf('t-12');
+    await place(ana, 't-42', 'situational');
+    await place(ana, 't-42', other);
+    final moved = await moveOf('t-42');
+    await place(ana, 't-42', start);
+    final back = await moveOf('t-42');
 
     expect([moved?.from, moved?.to], [start, other]);
     expect(back, isNull);
@@ -250,7 +253,7 @@ void main() {
   test('another creator neither sees nor deletes a draft, and its author deletes it', () async {
     final luka = await logIn('luka');
     final marko = await logIn('marko');
-    final draft = base.replace(path: ApiPaths.tactic('t-01'));
+    final draft = base.replace(path: ApiPaths.tactic('t-31'));
 
     final seen = await http.get(draft, headers: as(luka));
     final deletedByLuka = await http.delete(draft, headers: as(luka));
@@ -270,26 +273,26 @@ void main() {
   });
 
   test('a repeated change with the same Idempotency-Key gets the first answer, even after another change', () async {
-    final marko = {...as(await logIn('marko')), ApiHeaders.idempotencyKey: 'publish-t-02'};
-    final publication = base.replace(path: ApiPaths.publication('t-02'));
+    final marko = {...as(await logIn('marko')), ApiHeaders.idempotencyKey: 'publish-t-32'};
+    final publication = base.replace(path: ApiPaths.publication('t-32'));
 
     final fromDraft = changedFrom(TacticStatusDto.draft);
     final first = await http.post(publication, headers: marko, body: fromDraft);
-    await hide(await logIn('ana'), 't-02');
+    await hide(await logIn('ana'), 't-32');
     final repeated = await http.post(publication, headers: marko, body: fromDraft);
     final withoutKey = await http.post(publication, headers: as(await logIn('marko')), body: fromDraft);
 
     expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 409]);
     expect(repeated.body, first.body);
     expect(repeated.headers['idempotent-replayed'], 'true');
-    expect((await tactic(await logIn('ana'), 't-02')).status.kind, TacticStatusDto.hidden);
+    expect((await tactic(await logIn('ana'), 't-32')).status.kind, TacticStatusDto.hidden);
   });
 
   test('one key is one request: another request is refused, a running one waits, an abandoned one runs', () async {
     final token = await logIn('marko');
-    final headers = {...as(token), ApiHeaders.idempotencyKey: 'edit-t-03'};
-    final key = {'key': 'edit-t-03'};
-    final stored = await tactic(token, 't-03');
+    final headers = {...as(token), ApiHeaders.idempotencyKey: 'edit-t-33'};
+    final key = {'key': 'edit-t-33'};
+    final stored = await tactic(token, 't-33');
     final changes = TacticChangesDto(
       title: 'Nacrt za kasnu igru',
       description: '',
@@ -297,13 +300,13 @@ void main() {
       basedOn: stored.updatedAt,
     );
     Future<http.Response> edit() => http.put(
-      base.replace(path: ApiPaths.tactic('t-03')),
+      base.replace(path: ApiPaths.tactic('t-33')),
       headers: headers,
       body: jsonEncode(changes.toJson()),
     );
 
     final first = await edit();
-    final other = await http.post(base.replace(path: ApiPaths.archive('t-03')), headers: headers);
+    final other = await http.post(base.replace(path: ApiPaths.archive('t-33')), headers: headers);
     await database.execute(
       Sql.named('UPDATE idempotency_keys SET status = NULL, body = NULL WHERE key = @key'),
       parameters: key,
@@ -328,11 +331,11 @@ void main() {
 
       final answers = await Future.wait([
         http.post(
-          base.replace(path: ApiPaths.archive('t-06')),
+          base.replace(path: ApiPaths.archive('t-36')),
           headers: as(marko),
           body: changedFrom(TacticStatusDto.published),
         ),
-        hide(ana, 't-06'),
+        hide(ana, 't-36'),
       ]);
 
       expect(answers.map((answer) => answer.statusCode), unorderedEquals([200, 409]));
@@ -345,7 +348,7 @@ void main() {
 
   test('two edits made on the same version: the first is kept, the second is told the comp was edited', () async {
     final marko = await logIn('marko');
-    final stored = await tactic(marko, 't-07');
+    final stored = await tactic(marko, 't-37');
     final [first, ...rest] = stored.variants.first.lineup;
 
     final kept = await edit(marko, stored, rest);
@@ -353,12 +356,12 @@ void main() {
 
     expect([kept.statusCode, late.statusCode], [200, 409]);
     expect(bodyOf(late), containsPair('code', ErrorCodes.editedMeanwhile));
-    expect((await tactic(marko, 't-07')).variants.first.lineup, hasLength(rest.length));
+    expect((await tactic(marko, 't-37')).variants.first.lineup, hasLength(rest.length));
   });
 
   test('archiving an archived comp again is the same intent and keeps the time of the first archive', () async {
     final marko = await logIn('marko');
-    final archive = base.replace(path: ApiPaths.archive('t-09'));
+    final archive = base.replace(path: ApiPaths.archive('t-39'));
 
     final first = await http.post(archive, headers: as(marko), body: changedFrom(TacticStatusDto.hidden));
     final again = await http.post(archive, headers: as(marko), body: changedFrom(TacticStatusDto.hidden));
@@ -369,17 +372,17 @@ void main() {
 
   test('an archive made on a published comp is refused once the comp has been hidden since', () async {
     final marko = await logIn('marko');
-    await hide(await logIn('ana'), 't-05');
+    await hide(await logIn('ana'), 't-35');
 
     final archived = await http.post(
-      base.replace(path: ApiPaths.archive('t-05')),
+      base.replace(path: ApiPaths.archive('t-35')),
       headers: as(marko),
       body: changedFrom(TacticStatusDto.published),
     );
 
     expect(archived.statusCode, 409);
     expect(codeOf(archived), ErrorCodes.invalidTransition);
-    expect((await tactic(marko, 't-05')).status.kind, TacticStatusDto.hidden);
+    expect((await tactic(marko, 't-35')).status.kind, TacticStatusDto.hidden);
   });
 
   test('the matches from the source are stored once, however often the server starts', () async {

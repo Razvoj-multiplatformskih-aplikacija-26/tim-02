@@ -12,7 +12,7 @@ void main() {
   final now = DateTime.utc(2026, 10, 28, 12);
   const ahri = Champion(id: ChampionId('ahri'), name: 'Ahri', cost: 4);
 
-  Tactic tactic(String id, User author, TacticStatus status, {String set = '18'}) => Tactic(
+  Tactic tactic(String id, User author, TacticStatus status, {String set = '19'}) => Tactic(
     id: TacticId(id),
     authorId: author.id,
     authorName: author.name,
@@ -48,7 +48,7 @@ void main() {
           tactic('t-3', luka, const Draft()),
         ],
         tierList: const TierList(
-          patch: PatchId('18.5c'),
+          patch: PatchId('19.2b'),
           placements: [TierPlacement(tactic: TacticId('t-2'), tier: Tier.s)],
         ),
       ),
@@ -182,7 +182,7 @@ void main() {
       FakeTactics(
         tactics: [tactic('t-1', luka, Published(at: now))],
         tierList: const TierList(
-          patch: PatchId('18.5c'),
+          patch: PatchId('19.2b'),
           placements: [TierPlacement(tactic: TacticId('t-1'), tier: Tier.b)],
         ),
       ),
@@ -257,7 +257,7 @@ void main() {
           tactic('t-2', luka, Published(at: now)),
         ],
         tierList: const TierList(
-          patch: PatchId('18.5c'),
+          patch: PatchId('19.2b'),
           placements: [TierPlacement(tactic: TacticId('t-1'), tier: Tier.b)],
         ),
       ),
@@ -314,7 +314,7 @@ void main() {
           tactic('t-4', luka, Published(at: now)),
         ],
         tierList: const TierList(
-          patch: PatchId('18.5c'),
+          patch: PatchId('19.2b'),
           placements: [
             TierPlacement(tactic: TacticId('t-1'), tier: Tier.s),
             TierPlacement(tactic: TacticId('t-2'), tier: Tier.s),
@@ -427,7 +427,7 @@ void main() {
       stored.add(
         TacticsSnapshot(
           tactics: [tactic('t-1', marko, const Draft())],
-          tierList: const TierList(patch: PatchId('18.5c'), placements: []),
+          tierList: const TierList(patch: PatchId('19.2b'), placements: []),
           refreshedAt: now,
         ),
       );
@@ -443,7 +443,7 @@ void main() {
     act: (bloc) => stored.add(
       TacticsSnapshot(
         tactics: [tactic('t-1', marko, Archived(at: now))],
-        tierList: const TierList(patch: PatchId('18.5c'), placements: []),
+        tierList: const TierList(patch: PatchId('19.2b'), placements: []),
         refreshedAt: now,
         pending: const {TacticId('t-1')},
       ),
@@ -461,7 +461,7 @@ void main() {
       refused.snapshots.add(
         TacticsSnapshot(
           tactics: [tactic('t-1', marko, Published(at: now))],
-          tierList: const TierList(patch: PatchId('18.5c'), placements: []),
+          tierList: const TierList(patch: PatchId('19.2b'), placements: []),
           refreshedAt: now,
           rejections: [
             RejectedChange(

@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 import 'package:use_cases/use_cases.dart';
 
 const marko = User(id: UserId('u-marko'), name: 'Marko', role: Role.creator);
-const ahri = Champion(id: ChampionId('DA_18_Ahri'), name: 'Ahri', cost: 4);
+const ahri = Champion(id: ChampionId('DA_19_Ahri'), name: 'Ahri', cost: 4);
 final now = DateTime.utc(2026, 11, 21, 1);
 
 Tactic tactic(TacticStatus status) => Tactic(
@@ -13,7 +13,7 @@ Tactic tactic(TacticStatus status) => Tactic(
   title: 'Ahri na nivou 8',
   description: '',
   carry: ahri,
-  set: const SetId('18'),
+  set: const SetId('19'),
   status: status,
   updatedAt: now,
 );

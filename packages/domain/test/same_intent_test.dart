@@ -13,7 +13,7 @@ void main() {
     title: 'Ahri na nivou 8',
     description: '',
     carry: ahri,
-    set: const SetId('18'),
+    set: const SetId('19'),
     status: Archived(at: now),
     updatedAt: now,
   );

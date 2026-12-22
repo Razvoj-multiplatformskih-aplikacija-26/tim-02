@@ -90,6 +90,6 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   @override
   Future<Catalog> catalog({SetId? set}) async {
     await _roundTrip();
-    return seedCatalog;
+    return seedCatalogs.firstWhere((catalog) => catalog.set == (set ?? _tierList.patch.set));
   }
 }

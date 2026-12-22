@@ -9,7 +9,7 @@ void main() {
   const visitor = User(id: UserId('u-visitor'), name: 'Posetilac', role: Role.user);
   const ahri = Champion(id: ChampionId('ahri'), name: 'Ahri', cost: 4);
 
-  Tactic tactic(String id, User author, TacticStatus status, {int daysAgo = 0, String set = '18'}) => Tactic(
+  Tactic tactic(String id, User author, TacticStatus status, {int daysAgo = 0, String set = '19'}) => Tactic(
     id: TacticId(id),
     authorId: author.id,
     authorName: author.name,
@@ -28,7 +28,7 @@ void main() {
     tactic('t-4', luka, Archived(at: now), daysAgo: 3),
   ];
 
-  const current = SetId('18');
+  const current = SetId('19');
 
   List<String> ids(List<Tactic> tactics) => [for (final t in tactics) t.id.value];
 

@@ -20,7 +20,7 @@ void main() {
 
   testWidgets('a visitor signs in from Moje kompozicije, lands on Kompozicije and finds the drafts', (tester) async {
     await pumpApp(tester, signedIn: false);
-    expect(find.text('Ahri Spellweaver'), findsOneWidget);
+    expect(find.text("Draven Kai'Sa"), findsOneWidget);
 
     await openTab(tester, 'Moje kompozicije');
     expect(find.text('Prijavite se da biste videli i čuvali svoje nacrte.'), findsOneWidget);
@@ -33,7 +33,8 @@ void main() {
     expect(find.text('KOMPOZICIJE'), findsOneWidget);
     await openTab(tester, 'Moje kompozicije');
     expect(find.text('MOJE KOMPOZICIJE'), findsOneWidget);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Jazz Vayne'), 300);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
     expect(find.text('Novi nacrt'), findsOneWidget);
   });
 
@@ -44,7 +45,7 @@ void main() {
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await pumpApp(tester, signedIn: false);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Sačuvaj kao nacrt'));
@@ -52,7 +53,7 @@ void main() {
     await logIn(tester);
 
     expect(find.text('NOVI NACRT'), findsOneWidget);
-    expect(find.text('Draven na nivou 9'), findsOneWidget);
+    expect(find.text('Renegade Reroll'), findsOneWidget);
   });
 
   testWidgets('a retry after the server was down at start also brings my login back', (tester) async {
@@ -66,7 +67,8 @@ void main() {
     await tester.tap(find.text('Pokušaj ponovo'));
     await tester.pumpAndSettle();
     await openTab(tester, 'Moje kompozicije');
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Jazz Vayne'), 300);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
   });
 
   testWidgets('logging out hides my drafts again', (tester) async {
@@ -80,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Prijavite se da biste videli i čuvali svoje nacrte.'), findsOneWidget);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsNothing);
+    expect(find.text('Jazz Vayne'), findsNothing);
   });
 
   testWidgets('an expired session opens the login with the reason and comes back after it', (tester) async {
@@ -92,6 +94,7 @@ void main() {
     expect(find.text('Prijava je istekla. Prijavite se ponovo.'), findsOneWidget);
 
     await logIn(tester);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Jazz Vayne'), 300);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
   });
 }

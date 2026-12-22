@@ -12,7 +12,7 @@ void main() {
     title: id,
     description: '',
     carry: ahri,
-    set: const SetId('18'),
+    set: const SetId('19'),
     status: status,
     updatedAt: now,
   );
@@ -39,7 +39,7 @@ void main() {
         tactic('t-3', Published(at: now)),
       ];
       const list = TierList(
-        patch: PatchId('18.5c'),
+        patch: PatchId('19.2b'),
         placements: [
           TierPlacement(tactic: TacticId('t-3'), tier: Tier.a),
           TierPlacement(tactic: TacticId('t-1'), tier: Tier.s),
@@ -64,7 +64,7 @@ void main() {
         tactic('t-5', Published(at: now)),
       ];
       const list = TierList(
-        patch: PatchId('18.5c'),
+        patch: PatchId('19.2b'),
         placements: [
           TierPlacement(tactic: TacticId('t-2'), tier: Tier.s),
           TierPlacement(tactic: TacticId('t-1'), tier: Tier.s),
@@ -77,7 +77,7 @@ void main() {
 
     test('finds the tier of a placed tactic and none for an unplaced or archived one', () {
       const list = TierList(
-        patch: PatchId('18.5c'),
+        patch: PatchId('19.2b'),
         placements: [TierPlacement(tactic: TacticId('t-1'), tier: Tier.b)],
       );
       expect(list.tierOf(tactic('t-1', hidden)), Tier.b);

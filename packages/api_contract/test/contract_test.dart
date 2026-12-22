@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 
 Map<String, Object?> throughJson(Map<String, Object?> json) => jsonDecode(jsonEncode(json)) as Map<String, Object?>;
 
-const ahri = ChampionDto(id: 'DA_18_Ahri', name: 'Ahri', cost: 4);
+const ahri = ChampionDto(id: 'DA_19_Ahri', name: 'Ahri', cost: 4);
 const shojin = ItemDto(id: 'TFT_Item_SpearOfShojin', name: 'Spear of Shojin');
 
 final tactic = TacticDto(
@@ -15,7 +15,7 @@ final tactic = TacticDto(
   title: 'Ahri na nivou 8',
   description: 'Brzi nivo 8.',
   carry: ahri,
-  set: '18',
+  set: '19',
   status: TacticStatusDto(
     kind: TacticStatusDto.hidden,
     at: DateTime.utc(2026, 11, 20, 18),

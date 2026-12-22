@@ -21,9 +21,14 @@ void main() {
     }
   });
 
-  test('carries the tier list and the catalog to the contract and back', () {
+  test('carries the tier list, the patches and the catalog to the contract and back', () {
     expect(TierListDto.fromJson(throughJson(seedTierList.toDto().toJson())).toDomain(), seedTierList);
-    expect(CatalogDto.fromJson(throughJson(seedCatalog.toDto().toJson())).toDomain(), seedCatalog);
+    for (final patch in seedPatches) {
+      expect(PatchDto.fromJson(throughJson(patch.toDto().toJson())).toDomain(), patch);
+    }
+    for (final catalog in seedCatalogs) {
+      expect(CatalogDto.fromJson(throughJson(catalog.toDto().toJson())).toDomain(), catalog);
+    }
   });
 
   test('carries every seeded user to the contract and back', () {

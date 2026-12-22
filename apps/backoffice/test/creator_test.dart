@@ -26,10 +26,10 @@ void main() {
 
   testWidgets('a creator sees only his own tactics and publishes a draft without hiding anything', (tester) async {
     await pumpAsMarko(tester);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
-    expect(find.text('Draven na nivou 9'), findsNothing);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
+    expect(find.text('Renegade Reroll'), findsNothing);
 
-    await tester.tap(find.text('AP brzi nivo 9 sa Alune'));
+    await tester.tap(find.text('Jazz Vayne'));
     await tester.pumpAndSettle();
     expect(find.text('Sakrij (H)'), findsNothing);
     expect(find.textContaining('Tier:'), findsNothing);
@@ -43,7 +43,7 @@ void main() {
 
   testWidgets('a creator archives his own tactic after confirming', (tester) async {
     await pumpAsMarko(tester);
-    await tester.tap(find.text('Caitlyn Hunters'));
+    await tester.tap(find.text('Swiftstriker Kayle'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'Arhiviraj'));

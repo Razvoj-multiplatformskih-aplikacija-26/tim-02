@@ -42,7 +42,7 @@ void main() {
     await pump(tester);
     await logIn(tester);
     expect(find.text('TAKTIKE'), findsOneWidget);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
   });
 
   testWidgets('F5 asks the server again', (tester) async {
@@ -56,14 +56,14 @@ void main() {
 
     await tester.tap(find.byTooltip('Osveži (F5)'));
     await tester.pumpAndSettle();
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
   });
 
   testWidgets('logs out from the rail and asks for a login again when the session expires', (tester) async {
     final dependencies = await pump(tester);
     await logIn(tester);
 
-    await tester.tap(find.text('A'));
+    await tester.tap(find.descendant(of: find.byType(AccountMenu), matching: find.text('A')));
     await tester.pumpAndSettle();
     expect(find.text('Administrator'), findsOneWidget);
     await tester.tap(find.text('Odjavi se'));

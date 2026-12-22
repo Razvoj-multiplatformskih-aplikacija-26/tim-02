@@ -28,7 +28,7 @@ void main() {
     title: 'Ahri',
     description: '',
     carry: ahri,
-    set: const SetId('18'),
+    set: const SetId('19'),
     status: Published(at: now),
     updatedAt: now,
     variants: [

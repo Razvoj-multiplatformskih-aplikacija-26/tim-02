@@ -1,47 +1,47 @@
 [
   {
     "id": "EUN1_3810452291",
-    "patch": "18.5c",
-    "playedAt": "2026-11-20T21:14:00Z",
+    "patch": "19.2b",
+    "playedAt": "2026-12-21T21:14:00Z",
     "boards": [
-      {"placement": 1, "champions": ["DA_18_Ahri", "DA_18_Ezreal", "DA_Lux18_Base", "DA_18_Ornn", "DA_18_Sejuani", "DA_18_Lillia"]},
-      {"placement": 2, "champions": ["DA_18_Azir", "DA_18_Rammus", "DA_18_Malphite", "DA_18_Soraka", "DA_18_Veigar"]},
-      {"placement": 3, "champions": ["DA_18_MasterYi_AD", "DA_KogMaw18_AD", "DA_18_Shen", "DA_18_Warwick", "DA_18_Sett"]},
-      {"placement": 4, "champions": ["DA_18_Caitlyn", "DA_18_Ashe", "DA_18_Leona", "DA_18_Alistar", "DA_18_Sivir"]},
-      {"placement": 5, "champions": ["DA_18_Xayah", "DA_18_Rakan", "DA_18_Diana", "DA_18_Kayle", "DA_18_Teemo"]},
-      {"placement": 6, "champions": ["DA_18_Yunara", "DA_18_Aphelios", "DA_18_Morgana", "DA_18_Maokai"]},
-      {"placement": 7, "champions": ["DA_18_Tristana", "DA_18_Kennen", "DA_18_Zyra", "DA_18_Elise"]},
-      {"placement": 8, "champions": ["DA_18_Varus", "DA_18_RekSai", "DA_18_Yorick", "DA_18_Hecarim"]}
+      {"placement": 1, "champions": ["DA_Annie19", "DA_Ashe19", "DA_Lulu19", "DA_Syndra19", "DA_Taric19", "DA_Yorick19", "DA_Zac19", "DA_Ziggs19"]},
+      {"placement": 2, "champions": ["DA_Braum19", "DA_Draven19", "DA_Illaoi19", "DA_Kaisa19", "DA_Olaf19", "DA_Swain19", "DA_Vayne19"]},
+      {"placement": 3, "champions": ["DA_Annie19", "DA_Braum19", "DA_Galio19", "DA_Jinx19", "DA_Lucian19", "DA_Mel19", "DA_Shyvana19", "DA_Smeech19", "DA_Yuumi19"]},
+      {"placement": 4, "champions": ["DA_Braum19", "DA_Draven19", "DA_Gnar19", "DA_Olaf19", "DA_Pyke19", "DA_TwistedFate19", "DA_Vayne19", "DA_Yorick19", "DA_Zac19"]},
+      {"placement": 5, "champions": ["DA_Gnar19", "DA_Graves19", "DA_Olaf19", "DA_Pyke19", "DA_Taric19", "DA_TwistedFate19", "DA_Vayne19", "DA_Yorick19", "DA_Zac19"]},
+      {"placement": 6, "champions": ["DA_Alune19", "DA_DrMundo19", "DA_Janna19", "DA_KSante19", "DA_LeeSin19", "DA_Leona19", "DA_MissFortune19", "DA_Wukong19", "DA_Xayah19"]},
+      {"placement": 7, "champions": ["DA_Garen19", "DA_Kobuko19", "DA_Lulu19", "DA_Seraphine19_Indie", "DA_Swain19", "DA_Teemo19", "DA_Tristana19", "DA_Ziggs19"]},
+      {"placement": 8, "champions": ["DA_Alune19", "DA_Aphelios19", "DA_DrMundo19", "DA_Garen19", "DA_KSante19", "DA_Leona19", "DA_Nidalee19", "DA_Rell19", "DA_TwistedFate19"]}
     ]
   },
   {
     "id": "EUN1_3810398874",
-    "patch": "18.5c",
-    "playedAt": "2026-11-20T20:31:00Z",
+    "patch": "19.2b",
+    "playedAt": "2026-12-21T20:31:00Z",
     "boards": [
-      {"placement": 1, "champions": ["DA_18_MasterYi_AD", "DA_KogMaw18_AD", "DA_18_Shen", "DA_18_Sejuani", "DA_18_Sett"]},
-      {"placement": 2, "champions": ["DA_18_Ahri", "DA_18_Ezreal", "DA_Lux18_Base", "DA_18_Ornn", "DA_18_Lillia"]},
-      {"placement": 3, "champions": ["DA_18_Xayah", "DA_18_Rakan", "DA_18_Kayle", "DA_18_Diana", "DA_18_Leona"]},
-      {"placement": 4, "champions": ["DA_18_Azir", "DA_18_Rammus", "DA_18_Veigar", "DA_18_Malphite"]},
-      {"placement": 5, "champions": ["DA_18_Caitlyn", "DA_18_Sivir", "DA_18_Ashe", "DA_18_Alistar"]},
-      {"placement": 6, "champions": ["DA_18_Cassiopeia", "DA_18_LeBlanc", "DA_18_Morgana", "DA_18_Ivern"]},
-      {"placement": 7, "champions": ["DA_18_Yunara", "DA_18_Aphelios", "DA_18_Maokai", "DA_18_Rengar"]},
-      {"placement": 8, "champions": ["DA_18_Tristana", "DA_18_Kennen", "DA_18_Teemo", "DA_18_Camille"]}
+      {"placement": 1, "champions": ["DA_Galio19", "DA_Jhin19", "DA_KSante19", "DA_Lucian19", "DA_Mel19", "DA_Nasus19", "DA_Smeech19", "DA_Thresh19", "DA_Vladimir19"]},
+      {"placement": 2, "champions": ["DA_Bard19", "DA_Galio19", "DA_Kayle19", "DA_Locke19", "DA_Mel19", "DA_Olaf19", "DA_Smeech19", "DA_Swain19", "DA_Yorick19"]},
+      {"placement": 3, "champions": ["DA_Amumu19", "DA_Briar19", "DA_Camille19", "DA_Kayn19", "DA_Viego19", "DA_Yasuo19", "DA_Yone19"]},
+      {"placement": 4, "champions": ["DA_19_Ahri", "DA_Galio19", "DA_Garen19", "DA_Illaoi19", "DA_KSante19", "DA_Leona19", "DA_Lucian19", "DA_Smeech19", "DA_Yuumi19"]},
+      {"placement": 5, "champions": ["DA_Graves19", "DA_Illaoi19", "DA_Pyke19", "DA_Renekton19", "DA_Taliyah19", "DA_Taric19", "DA_Yuumi19", "DA_Zac19", "DA_Zoe19"]},
+      {"placement": 6, "champions": ["DA_Amumu19", "DA_Bard19", "DA_Galio19", "DA_Jax19", "DA_KSante19", "DA_Mel19", "DA_Swain19"]},
+      {"placement": 7, "champions": ["DA_Alistar19", "DA_Aurora19", "DA_Bard19", "DA_Galio19", "DA_Locke19", "DA_Mel19", "DA_Pyke19", "DA_Swain19"]},
+      {"placement": 8, "champions": ["DA_Alune19", "DA_Aphelios19", "DA_DrMundo19", "DA_Ezreal19", "DA_KSante19", "DA_Kayn19", "DA_Leona19", "DA_Sett19", "DA_Yone19"]}
     ]
   },
   {
     "id": "EUN1_3810331507",
-    "patch": "18.5c",
-    "playedAt": "2026-11-20T19:48:00Z",
+    "patch": "19.2b",
+    "playedAt": "2026-12-21T19:48:00Z",
     "boards": [
-      {"placement": 1, "champions": ["DA_18_Azir", "DA_18_Rammus", "DA_18_Malphite", "DA_18_Soraka", "DA_18_Veigar", "DA_18_Ornn"]},
-      {"placement": 2, "champions": ["DA_18_Xayah", "DA_18_Rakan", "DA_18_Kayle", "DA_18_Diana"]},
-      {"placement": 3, "champions": ["DA_18_Ahri", "DA_18_Ezreal", "DA_Lux18_Base", "DA_18_Lillia"]},
-      {"placement": 4, "champions": ["DA_18_MasterYi_AD", "DA_KogMaw18_AD", "DA_18_Shen", "DA_18_Warwick"]},
-      {"placement": 5, "champions": ["DA_18_Yunara", "DA_18_Aphelios", "DA_18_Morgana", "DA_18_Sejuani"]},
-      {"placement": 6, "champions": ["DA_18_Caitlyn", "DA_18_Ashe", "DA_18_Leona", "DA_18_Sivir"]},
-      {"placement": 7, "champions": ["DA_18_Varus", "DA_18_RekSai", "DA_18_Hecarim", "DA_18_Yorick"]},
-      {"placement": 8, "champions": ["DA_18_Cassiopeia", "DA_18_LeBlanc", "DA_18_Elise", "DA_18_Zyra"]}
+      {"placement": 1, "champions": ["DA_Ekko19", "DA_Evelynn19", "DA_Gragas19", "DA_Graves19", "DA_KSante19", "DA_Kennen19", "DA_Qiyana19"]},
+      {"placement": 2, "champions": ["DA_Garen19", "DA_Karthus19", "DA_Mel19", "DA_Mordekaiser19", "DA_Nidalee19", "DA_Olaf19", "DA_Rell19", "DA_Viego19", "DA_Yorick19"]},
+      {"placement": 3, "champions": ["DA_Jax19", "DA_KSante19", "DA_Kennen19", "DA_Leona19", "DA_Lillia19", "DA_Nasus19", "DA_Seraphine19_Indie", "DA_Vi19"]},
+      {"placement": 4, "champions": ["DA_Alune19", "DA_Amumu19", "DA_Braum19", "DA_Ekko19", "DA_Lux19", "DA_Malzahar19", "DA_Neeko19"]},
+      {"placement": 5, "champions": ["DA_Akali_TrueDamage19", "DA_Amumu19", "DA_Ekko19", "DA_Kennen19", "DA_Senna19", "DA_Xayah19", "DA_Yasuo19", "DA_Yone19"]},
+      {"placement": 6, "champions": ["DA_Camille19", "DA_Gnar19", "DA_Locke19", "DA_Olaf19", "DA_Pyke19", "DA_Swain19", "DA_Varus19", "DA_Vayne19", "DA_Yorick19"]},
+      {"placement": 7, "champions": ["DA_Gnar19", "DA_Karthus19", "DA_Kayle19", "DA_Locke19", "DA_Mordekaiser19", "DA_Olaf19", "DA_Swain19", "DA_Viego19", "DA_Yorick19"]},
+      {"placement": 8, "champions": ["DA_Aphelios19", "DA_Briar19", "DA_Camille19", "DA_Garen19", "DA_Kayn19", "DA_Viego19", "DA_Yasuo19", "DA_Yone19"]}
     ]
   }
 ]

@@ -21,12 +21,12 @@ void main() {
 
   testWidgets('lists every tactic for the admin and filters the hidden ones', (tester) async {
     await pumpBackoffice(tester);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
 
     await tester.tap(find.text('Sakrivene'));
     await tester.pumpAndSettle();
-    expect(find.text('Veigar reroll'), findsOneWidget);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsNothing);
+    expect(find.text('PentaKayle'), findsOneWidget);
+    expect(find.text('Jazz Vayne'), findsNothing);
   });
 
   testWidgets('keeps the table with the reason when Osveži fails and refreshes again from the bar', (tester) async {
@@ -36,7 +36,7 @@ void main() {
     dependencies.fakeTactics!.failingRequests = 1;
     await tester.tap(find.byTooltip('Osveži (F5)'));
     await tester.pumpAndSettle();
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsOneWidget);
+    expect(find.text('Jazz Vayne'), findsOneWidget);
     expect(find.textContaining('Podaci trenutno nisu dostupni. Prikazani su podaci od'), findsOneWidget);
 
     await tester.tap(find.text('Pokušaj ponovo'));
@@ -47,18 +47,18 @@ void main() {
   testWidgets('opens a tactic in the side panel and closes it', (tester) async {
     await pumpBackoffice(tester);
 
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
-    expect(find.text('Draven na nivou 9'), findsNWidgets(2));
+    expect(find.text('Renegade Reroll'), findsNWidgets(3));
 
     await tester.tap(find.byTooltip('Zatvori (Esc)'));
     await tester.pumpAndSettle();
-    expect(find.text('Draven na nivou 9'), findsOneWidget);
+    expect(find.text('Renegade Reroll'), findsOneWidget);
   });
 
   testWidgets('hides a tactic only with a long enough reason and restores it', (tester) async {
     await pumpBackoffice(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     expect(find.text('Vrati u javni prikaz (R)'), findsNothing);
 
@@ -84,14 +84,14 @@ void main() {
   testWidgets('edits the title and a board of a tactic and saves it', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpBackoffice(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Uredi (E)'));
     await tester.pumpAndSettle();
     expect(find.text('UREDI TAKTIKU'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Naslov'), 'Draven i Ezreal');
-    await tester.tap(find.bySemanticsLabel(RegExp('^Red 1, kolona 1')));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Red 1, kolona 3')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Šampion'));
     await tester.pumpAndSettle();
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Postavi na tablu'));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp(r'^Red 1, kolona 1\nAhri')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Red 1, kolona 3\nAhri')), findsOneWidget);
     await tester.tap(find.text('Sačuvaj'));
     await tester.pumpAndSettle();
 
@@ -113,7 +113,7 @@ void main() {
 
   testWidgets('asks before throwing away an edited tactic', (tester) async {
     await pumpBackoffice(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Uredi (E)'));
     await tester.pumpAndSettle();
@@ -126,12 +126,12 @@ void main() {
     await tester.tap(find.text('Odbaci'));
     await tester.pumpAndSettle();
     expect(find.text('UREDI TAKTIKU'), findsNothing);
-    expect(find.text('Draven na nivou 9'), findsNWidgets(2));
+    expect(find.text('Renegade Reroll'), findsNWidgets(3));
   });
 
   testWidgets('says why a hide was not saved', (tester) async {
     final dependencies = await pumpBackoffice(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sakrij (H)'));
     await tester.pumpAndSettle();
@@ -147,7 +147,7 @@ void main() {
 
   testWidgets('keeps the edits and says why when a tactic cannot be saved', (tester) async {
     final dependencies = await pumpBackoffice(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Uredi (E)'));
     await tester.pumpAndSettle();
@@ -163,7 +163,7 @@ void main() {
 
   testWidgets('lets the admin move a published tactic to another tier', (tester) async {
     await pumpBackoffice(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tier: S'));
     await tester.pumpAndSettle();
@@ -178,11 +178,11 @@ void main() {
     await pumpBackoffice(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsNWidgets(2));
+    expect(find.text('Jazz Vayne'), findsNWidgets(3));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(find.text('Primal Flex'), findsNWidgets(2));
+    expect(find.text('Ahri Yuumi'), findsNWidgets(2));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
     await tester.pumpAndSettle();
@@ -198,7 +198,7 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.text('Primal Flex'), findsOneWidget);
+    expect(find.text('Ahri Yuumi'), findsOneWidget);
   });
 
   testWidgets('outlines the table only after an arrow key and drops the outline on a click', (tester) async {
@@ -217,7 +217,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(outline, findsOneWidget);
 
-    await tester.tap(find.text('Primal Flex'));
+    await tester.tap(find.text('Ahri Yuumi'));
     await tester.pumpAndSettle();
     expect(outline, findsNothing);
   });
@@ -230,14 +230,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsWidgets);
 
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
-    expect(find.text('Draven na nivou 9'), findsNWidgets(2));
+    expect(find.text('Renegade Reroll'), findsNWidgets(3));
 
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsNothing);
-    expect(find.text('Draven na nivou 9'), findsNWidgets(2));
+    expect(find.text('Renegade Reroll'), findsNWidgets(3));
   });
 
   testWidgets('searches the tactics by title or author', (tester) async {
@@ -245,18 +245,18 @@ void main() {
     final search = find.widgetWithText(TextField, 'Naslov ili autor');
     await tester.enterText(search, 'luka');
     await tester.pumpAndSettle();
-    expect(find.text('Solar Blossom'), findsOneWidget);
-    expect(find.text('AP brzi nivo 9 sa Alune'), findsNothing);
+    expect(find.text('JAXDD'), findsOneWidget);
+    expect(find.text('Jazz Vayne'), findsNothing);
 
-    await tester.enterText(search, 'draven');
+    await tester.enterText(search, 'renegade');
     await tester.pumpAndSettle();
-    expect(find.text('Draven na nivou 9'), findsOneWidget);
-    expect(find.text('Solar Blossom'), findsNothing);
+    expect(find.text('Renegade Reroll'), findsOneWidget);
+    expect(find.text('JAXDD'), findsNothing);
   });
 
   testWidgets('types H into the search without hiding the selected tactic', (tester) async {
     await pumpBackoffice(tester);
-    await tester.tap(find.text('Draven na nivou 9'));
+    await tester.tap(find.text('Renegade Reroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextField, 'Naslov ili autor'));
     await tester.pumpAndSettle();
@@ -272,7 +272,7 @@ void main() {
     await tester.tap(find.widgetWithText(MenuItemButton, 'A'));
     await tester.pumpAndSettle();
     expect(find.text('Tier: A'), findsOneWidget);
-    expect(find.text('Ahri Spellweaver'), findsOneWidget);
-    expect(find.text('Draven na nivou 9'), findsNothing);
+    expect(find.text("Draven Kai'Sa"), findsOneWidget);
+    expect(find.text('Renegade Reroll'), findsNothing);
   });
 }

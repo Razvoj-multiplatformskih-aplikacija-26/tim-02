@@ -25,7 +25,7 @@ void main() {
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await pumpApp(tester, screen: screen);
-    await tester.tap(find.text('Elderwood Ezreal'));
+    await tester.tap(find.text('Backstage Access'));
     await tester.pumpAndSettle();
   }
 
