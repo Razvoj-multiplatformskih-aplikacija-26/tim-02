@@ -89,6 +89,12 @@ final class HttpTacticRepository implements TacticRepository, TacticChangeSender
     return resultOf(await _api.put(ApiPaths.tierPlacement(tactic.id.value), body: body.toJson()), _tierList);
   }
 
+  @override
+  Future<Result<TierList>> release(Patch patch, {required User by}) async {
+    final body = NewPatchDto(id: patch.id.value, notes: [for (final note in patch.notes) note.toDto()]);
+    return resultOf(await _api.post(ApiPaths.patches, body: body.toJson()), _tierList);
+  }
+
   TacticChangesDto _changes(Tactic tactic, DateTime basedOn) => TacticChangesDto(
     title: tactic.title,
     description: tactic.description,

@@ -185,6 +185,9 @@ final class LocalFirstTactics implements TacticsFeed, TacticRepository {
   @override
   Future<Result<TierList>> place(Tactic tactic, Tier? tier, {required User by}) => remote.place(tactic, tier, by: by);
 
+  @override
+  Future<Result<TierList>> release(Patch patch, {required User by}) => remote.release(patch, by: by);
+
   Future<void> send() {
     _sendAgain = _sending != null;
     return _sending ??= _sendAll().whenComplete(() => _sending = null);

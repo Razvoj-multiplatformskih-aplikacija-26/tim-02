@@ -395,4 +395,38 @@ void main() {
     expect(rows.map((row) => row[0]), ['EUN1_3810452291', 'EUN1_3810398874', 'EUN1_3810331507']);
     expect(rows.first[1], 1);
   });
+  test('an admin starts a patch that keeps the list, then a set that starts empty and drops the old patches', () async {
+    final ana = await logIn('ana');
+    Future<http.Response> start(String token, String id) => http.post(
+      base.replace(path: ApiPaths.patches),
+      headers: as(token),
+      body: jsonEncode(
+        NewPatchDto(
+          id: id,
+          notes: const [PatchNoteDto(change: 'buff', text: 'Jinx: više štete.')],
+        ).toJson(),
+      ),
+    );
+    Future<List<PatchDto>> patches() async => [
+      for (final patch in jsonDecode((await http.get(base.replace(path: ApiPaths.patches))).body) as List<Object?>)
+        PatchDto.fromJson(patch! as Map<String, Object?>),
+    ];
+    final before = TierListDto.fromJson(bodyOf(await http.get(base.replace(path: ApiPaths.tierList))));
+
+    expect((await start(await logIn('marko'), '19.3')).statusCode, 403);
+    expect(codeOf(await start(ana, '19.2')), ErrorCodes.invalidPatch);
+    final kept = await start(ana, '19.3');
+    expect(kept.statusCode, 200);
+    expect(
+      TierListDto.fromJson(bodyOf(kept)).placements.map((p) => p.tacticId),
+      before.placements.map((p) => p.tacticId),
+    );
+    expect((await patches()).map((patch) => patch.id), ['19.3', '19.2b', '19.2', '19.1c', '19.1b', '19.1']);
+    expect((await patches()).first.notes.single.text, 'Jinx: više štete.');
+
+    final emptied = TierListDto.fromJson(bodyOf(await start(ana, '20.1')));
+    expect(emptied.patch, '20.1');
+    expect(emptied.placements, isEmpty);
+    expect((await patches()).map((patch) => patch.id), ['20.1']);
+  });
 }

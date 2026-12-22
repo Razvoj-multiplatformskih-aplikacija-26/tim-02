@@ -56,6 +56,7 @@ void main() {
       const TacticArchived(),
       const EmptyBoard(),
       const NotPlaceable(),
+      const InvalidPatch(),
       const NotAllowed(),
       const HiddenByAdmin(),
       const TierFull(Tier.s, max: 3),

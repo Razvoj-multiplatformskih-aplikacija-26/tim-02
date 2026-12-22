@@ -11,6 +11,7 @@ import '../data/fake_tactics.dart';
 import '../dependencies.dart';
 import '../shortcuts.dart';
 import '../widgets/hide_dialog.dart';
+import '../widgets/patch_dialog.dart';
 import '../widgets/tactic_list.dart';
 import '../widgets/tactic_panel.dart';
 import '../widgets/tactic_table.dart';
@@ -198,6 +199,7 @@ class _TacticsScreenState extends State<TacticsScreen> {
       TacticChanged(:final action) => action.doneMessage,
       TacticRejected(:final error) => error.message,
       TacticPlaced(:final tier) => tierChangedMessage(tier),
+      PatchStarted(:final patch) => patchStartedMessage(patch),
       TacticRequestFailed(:final cause) => 'Izmena nije sačuvana. ${failureMessage(cause)}',
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -304,6 +306,16 @@ class _TacticsScreenState extends State<TacticsScreen> {
                   onPressed: () => _simulateOutage(fake),
                   icon: const Icon(Icons.cloud_off_outlined),
                 ),
+              BlocBuilder<TacticsBloc, TacticsState>(
+                builder: (context, state) => switch (state) {
+                  TacticsLoaded(:final user?) when AccessPolicy.canModerate(user) => IconButton(
+                    tooltip: 'Novi patch',
+                    onPressed: () => startNewPatch(context, state.tierList, user),
+                    icon: const Icon(Icons.new_releases_outlined),
+                  ),
+                  _ => const SizedBox.shrink(),
+                },
+              ),
               IconButton(tooltip: 'Osveži (F5)', onPressed: _refresh, icon: const Icon(Icons.refresh)),
               const SizedBox(width: 8),
             ],

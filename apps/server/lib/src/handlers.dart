@@ -18,7 +18,8 @@ final class TacticHandlers {
       _editTactic = EditTactic(tactics: tactics, clock: clock),
       _deleteDraft = DeleteDraft(tactics: tactics),
       _changeStatus = ChangeTacticStatus(tactics: tactics, clock: clock),
-      _placeTactic = PlaceTactic(tactics: tactics);
+      _placeTactic = PlaceTactic(tactics: tactics),
+      _startPatch = StartPatch(tactics: tactics, clock: clock);
 
   final PostgresTactics _tactics;
   final GetTactics _getTactics;
@@ -29,12 +30,25 @@ final class TacticHandlers {
   final DeleteDraft _deleteDraft;
   final ChangeTacticStatus _changeStatus;
   final PlaceTactic _placeTactic;
+  final StartPatch _startPatch;
 
   Future<Response> catalog(Request request) async =>
       json(200, (await _getCatalog(set: _set(request))).toDto().toJson());
 
   Future<Response> patches(Request request) async =>
       json(200, [for (final patch in await _tactics.patches()) patch.toDto().toJson()]);
+
+  Future<Response> startPatch(Request request) async {
+    final body = NewPatchDto.fromJson(await readObject(request));
+    return respond(
+      await _startPatch(
+        id: PatchId(body.id),
+        notes: [for (final note in body.notes) note.toDomain()],
+        by: _signedIn(request),
+      ),
+      (tierList) => tierList.toDto().toJson(),
+    );
+  }
 
   Future<Response> tierList(Request request) async => json(200, (await _getTierList()).toDto().toJson());
 

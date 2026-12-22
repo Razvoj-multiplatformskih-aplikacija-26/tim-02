@@ -46,6 +46,9 @@ final class ChangedMeanwhile implements TacticRepository {
   Future<List<Patch>> patches() => throw UnimplementedError();
 
   @override
+  Future<Result<TierList>> release(Patch patch, {required User by}) => throw UnimplementedError();
+
+  @override
   Future<Result<Tactic>> create(Tactic draft) => throw UnimplementedError();
 
   @override

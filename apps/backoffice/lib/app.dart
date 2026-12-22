@@ -94,6 +94,7 @@ class _SignedInAppState extends State<_SignedInApp> {
           refreshTactics: dependencies.refreshTactics,
           changeStatus: dependencies.changeTacticStatus,
           placeTactic: dependencies.placeTactic,
+          startPatch: dependencies.startPatch,
           clock: dependencies.clock,
           user: widget.user,
         )..add(const TacticsRequested()),

@@ -18,4 +18,5 @@ export 'src/ports/tactics_feed.dart';
 export 'src/repository_exception.dart';
 export 'src/save_draft.dart';
 export 'src/sessions.dart';
+export 'src/start_patch.dart';
 export 'src/watch_tactics.dart';

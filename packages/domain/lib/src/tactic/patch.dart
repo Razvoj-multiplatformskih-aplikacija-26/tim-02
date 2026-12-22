@@ -15,6 +15,16 @@ final class PatchNote extends Equatable {
   List<Object?> get props => [change, text];
 }
 
+List<PatchNote> patchNotes(String text) => [
+  for (final line in text.split('\n').map((line) => line.trim()))
+    if (line.isNotEmpty)
+      switch (line[0]) {
+        '+' => PatchNote(change: NoteChange.buff, text: line.substring(1).trim()),
+        '-' => PatchNote(change: NoteChange.nerf, text: line.substring(1).trim()),
+        _ => PatchNote(change: NoteChange.adjust, text: line),
+      },
+];
+
 final class TierMove extends Equatable {
   const TierMove({required this.tactic, required this.title, required this.from, required this.to});
 

@@ -37,6 +37,7 @@ extension DomainErrorMapping on DomainError {
     TacticArchived() => const ProblemDto(status: 409, code: ErrorCodes.tacticArchived, title: 'Tactic archived'),
     EmptyBoard() => const ProblemDto(status: 422, code: ErrorCodes.emptyBoard, title: 'Empty board'),
     NotPlaceable() => const ProblemDto(status: 409, code: ErrorCodes.notPlaceable, title: 'Not placeable'),
+    InvalidPatch() => const ProblemDto(status: 422, code: ErrorCodes.invalidPatch, title: 'Invalid patch'),
     NotAllowed() => const ProblemDto(status: 403, code: ErrorCodes.notAllowed, title: 'Not allowed'),
     HiddenByAdmin() => const ProblemDto(status: 409, code: ErrorCodes.hiddenByAdmin, title: 'Hidden by an admin'),
     TierFull(:final tier, :final max) => ProblemDto(
@@ -71,6 +72,7 @@ extension ProblemMapping on ProblemDto {
     ProblemDto(code: ErrorCodes.tacticArchived) => const TacticArchived(),
     ProblemDto(code: ErrorCodes.emptyBoard) => const EmptyBoard(),
     ProblemDto(code: ErrorCodes.notPlaceable) => const NotPlaceable(),
+    ProblemDto(code: ErrorCodes.invalidPatch) => const InvalidPatch(),
     ProblemDto(code: ErrorCodes.notAllowed) => const NotAllowed(),
     ProblemDto(code: ErrorCodes.hiddenByAdmin) => const HiddenByAdmin(),
     ProblemDto(code: ErrorCodes.tierFull, :final tier?, :final max?) => switch (Tier.values.asNameMap()[tier]) {

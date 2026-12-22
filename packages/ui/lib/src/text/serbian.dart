@@ -25,6 +25,8 @@ String tierChangedMessage(Tier? tier) => switch (tier) {
   null => 'Taktika je skinuta sa liste.',
 };
 
+String patchStartedMessage(PatchId patch) => 'Počeo je patch ${patch.value}.';
+
 extension TacticStatusKindLabel on TacticStatusKind {
   String get label => switch (this) {
     TacticStatusKind.draft => 'Nacrti',

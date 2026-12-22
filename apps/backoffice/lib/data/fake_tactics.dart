@@ -9,6 +9,7 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   final Duration latency;
   final List<Tactic> _tactics;
   TierList _tierList = seedTierList;
+  List<Patch> _patches = seedPatches;
   int failingRequests = 0;
   int emptyResponses = 0;
 
@@ -39,7 +40,7 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   @override
   Future<List<Patch>> patches() async {
     await _roundTrip();
-    return seedPatches;
+    return _patches;
   }
 
   @override
@@ -88,8 +89,23 @@ final class FakeTactics implements TacticRepository, CatalogRepository {
   }
 
   @override
+  Future<Result<TierList>> release(Patch patch, {required User by}) async {
+    await _roundTrip();
+    final started = startPatch(_tierList, patch.id, by: by);
+    if (started case Success(:final value)) {
+      _patches = [patch, if (patch.id.set == _tierList.patch.set) ..._patches];
+      _tierList = value;
+    }
+    return started;
+  }
+
+  @override
   Future<Catalog> catalog({SetId? set}) async {
     await _roundTrip();
-    return seedCatalogs.firstWhere((catalog) => catalog.set == (set ?? _tierList.patch.set));
+    final wanted = set ?? _tierList.patch.set;
+    return seedCatalogs.firstWhere(
+      (catalog) => catalog.set == wanted,
+      orElse: () => Catalog(set: wanted, champions: const [], items: const []),
+    );
   }
 }

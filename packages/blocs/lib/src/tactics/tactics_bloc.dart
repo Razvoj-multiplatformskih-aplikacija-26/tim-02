@@ -16,6 +16,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
     required this.placeTactic,
     required this.clock,
     this.acknowledgeRejection,
+    this.startPatch,
     this._user,
     Duration? refreshEvery,
   }) : super(const TacticsLoading()) {
@@ -132,6 +133,16 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
         (_) => TacticPlaced(event.tier),
       ),
     );
+    on<PatchStartRequested>((event, emit) async {
+      final start = startPatch;
+      if (start == null) return;
+      await _act(
+        emit,
+        null,
+        (by) => start(id: event.id, notes: event.notes, by: by),
+        (tierList) => PatchStarted(tierList.patch),
+      );
+    });
     on<TacticsNoticeAcknowledged>((event, emit) {
       final current = state;
       if (current is TacticsLoaded && current.notice != null) emit(current.withNotice(null));
@@ -143,6 +154,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
   final ChangeTacticStatus changeStatus;
   final PlaceTactic placeTactic;
   final AcknowledgeRejection? acknowledgeRejection;
+  final StartPatch? startPatch;
   final Clock clock;
   User? _user;
   TacticsSnapshot? _snapshot;
@@ -151,7 +163,7 @@ final class TacticsBloc extends Bloc<TacticsEvent, TacticsState> {
 
   Future<void> _act<T>(
     Emitter<TacticsState> emit,
-    TacticId id,
+    TacticId? id,
     Future<Result<T>> Function(User by) request,
     TacticsNotice Function(T value) done,
   ) async {

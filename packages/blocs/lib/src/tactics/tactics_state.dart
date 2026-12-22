@@ -210,7 +210,7 @@ final class TacticsLoaded extends TacticsState {
     rejections: rejections,
   );
 
-  TacticsLoaded withInFlight(TacticId id) => TacticsLoaded(
+  TacticsLoaded withInFlight(TacticId? id) => TacticsLoaded(
     user: user,
     tactics: tactics,
     tierList: tierList,
@@ -287,6 +287,15 @@ final class TacticPlaced extends TacticsNotice {
 
   @override
   List<Object?> get props => [tier];
+}
+
+final class PatchStarted extends TacticsNotice {
+  const PatchStarted(this.patch);
+
+  final PatchId patch;
+
+  @override
+  List<Object?> get props => [patch];
 }
 
 final class TacticRejected extends TacticsNotice {

@@ -70,6 +70,8 @@ void main() {
       ],
     );
     expect(PatchDto.fromJson(throughJson(patch.toJson())).toJson(), patch.toJson());
+    final started = NewPatchDto(id: '19.3', notes: patch.notes);
+    expect(NewPatchDto.fromJson(throughJson(started.toJson())).toJson(), started.toJson());
   });
 
   test('carries a problem with the limits of its rule', () {

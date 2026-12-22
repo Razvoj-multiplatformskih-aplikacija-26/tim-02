@@ -18,6 +18,7 @@ final class BackofficeDependencies {
        refreshTactics = RefreshTactics(feed: feed),
        changeTacticStatus = ChangeTacticStatus(tactics: tactics, clock: clock),
        placeTactic = PlaceTactic(tactics: tactics),
+       startPatch = StartPatch(tactics: tactics, clock: clock),
        editTactic = EditTactic(tactics: tactics, clock: clock),
        getCatalog = GetCatalog(catalog: catalog),
        logIn = LogIn(sessions: sessions),
@@ -67,6 +68,7 @@ final class BackofficeDependencies {
   final RefreshTactics refreshTactics;
   final ChangeTacticStatus changeTacticStatus;
   final PlaceTactic placeTactic;
+  final StartPatch startPatch;
   final EditTactic editTactic;
   final GetCatalog getCatalog;
   final LogIn logIn;

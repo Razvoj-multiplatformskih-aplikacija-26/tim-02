@@ -7,6 +7,7 @@ abstract final class ErrorCodes {
   static const tacticArchived = 'tactic-archived';
   static const emptyBoard = 'empty-board';
   static const notPlaceable = 'not-placeable';
+  static const invalidPatch = 'invalid-patch';
   static const notAllowed = 'not-allowed';
   static const hiddenByAdmin = 'hidden-by-admin';
   static const tierFull = 'tier-full';

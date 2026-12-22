@@ -98,6 +98,7 @@ final class TacticStore {
 
   Future<TierList> tierList({bool locked = false}) async {
     final current = await _database.execute('SELECT id FROM patches WHERE is_current${locked ? ' FOR UPDATE' : ''}');
+    if (current.isEmpty) return tierList(locked: locked);
     final patch = current.single[0]! as String;
     final rows = await _database.execute(
       Sql.named('SELECT tactic_id, tier FROM tier_placements WHERE patch_id = @patch ORDER BY position'),
@@ -141,6 +142,31 @@ final class TacticStore {
             ],
           ).toDomain(),
     ];
+  }
+
+  Future<void> insertPatch(Patch patch, {required bool current}) async {
+    await _database.execute(
+      Sql.named(
+        'INSERT INTO patches (id, is_current, released_on, notes) VALUES (@id, @current, @releasedOn::date, @notes::jsonb)',
+      ),
+      parameters: {
+        'id': patch.id.value,
+        'current': current,
+        'releasedOn': patch.releasedOn,
+        'notes': jsonEncode([for (final note in patch.notes) note.toDto().toJson()]),
+      },
+    );
+  }
+
+  Future<void> startPatch(Patch patch, TierList tierList) async {
+    await _database.execute('DELETE FROM tier_placements');
+    await _database.execute('UPDATE patches SET is_current = false WHERE is_current');
+    await _database.execute(
+      Sql.named("DELETE FROM patches WHERE split_part(id, '.', 1) <> @set"),
+      parameters: {'set': patch.id.set.value},
+    );
+    await insertPatch(patch, current: true);
+    await replacePlacements(tierList);
   }
 
   Future<void> recordMove(PatchId patch, TacticId tactic, {required Tier? from, required Tier? to}) async {

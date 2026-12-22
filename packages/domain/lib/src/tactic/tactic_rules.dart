@@ -144,6 +144,22 @@ Result<TierList> placeTactic(
   return Success(tierList.place(tactic.id, tier));
 }
 
+Result<TierList> startPatch(TierList current, PatchId next, {required User by}) {
+  if (!AccessPolicy.canModerate(by)) return const Failure(NotAllowed());
+  final (wanted, now) = (_version(next), _version(current.patch));
+  if (wanted == null || now == null || !_newer(wanted, now)) return const Failure(InvalidPatch());
+  return Success(TierList(patch: next, placements: next.set == current.patch.set ? current.placements : const []));
+}
+
+(int, int, String)? _version(PatchId id) =>
+    switch (RegExp(r'^([1-9]\d*)\.(0|[1-9]\d*)([a-z]?)$').firstMatch(id.value)) {
+      final match? => (int.parse(match[1]!), int.parse(match[2]!), match[3]!),
+      null => null,
+    };
+
+bool _newer((int, int, String) a, (int, int, String) b) =>
+    a.$1 != b.$1 ? a.$1 > b.$1 : (a.$2 != b.$2 ? a.$2 > b.$2 : a.$3.compareTo(b.$3) > 0);
+
 int _takenInS(TierList tierList, Iterable<Tactic> tactics, {required TacticId besides}) {
   final archived = {
     for (final tactic in tactics)

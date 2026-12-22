@@ -5,6 +5,7 @@ abstract interface class TacticRepository {
 
   Future<TierList> currentTierList();
   Future<List<Patch>> patches();
+  Future<Result<TierList>> release(Patch patch, {required User by});
 
   Future<Tactic?> find(TacticId id);
 

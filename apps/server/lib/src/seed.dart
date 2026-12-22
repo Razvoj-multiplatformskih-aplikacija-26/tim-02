@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:api_mapping/api_mapping.dart';
 import 'package:demo_data/demo_data.dart';
 import 'package:domain/domain.dart';
 import 'package:postgres/postgres.dart' show Pool, Sql;
@@ -56,20 +53,10 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
         );
       }
     }
-    for (final patch in seedPatches) {
-      await session.execute(
-        Sql.named(
-          'INSERT INTO patches (id, is_current, released_on, notes) VALUES (@id, @current, @releasedOn::date, @notes::jsonb)',
-        ),
-        parameters: {
-          'id': patch.id.value,
-          'current': patch.id == seedTierList.patch,
-          'releasedOn': patch.releasedOn,
-          'notes': jsonEncode([for (final note in patch.toDto().notes) note.toJson()]),
-        },
-      );
-    }
     final store = TacticStore(session);
+    for (final patch in seedPatches) {
+      await store.insertPatch(patch, current: patch.id == seedTierList.patch);
+    }
     for (final tactic in seedTactics(now)) {
       await store.insert(tactic);
     }

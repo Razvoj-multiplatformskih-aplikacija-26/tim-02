@@ -12,6 +12,23 @@ final class PatchNoteDto {
       PatchNoteDto(change: jsonString(json, 'change'), text: jsonString(json, 'text'));
 }
 
+final class NewPatchDto {
+  const NewPatchDto({required this.id, required this.notes});
+
+  final String id;
+  final List<PatchNoteDto> notes;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'notes': [for (final note in notes) note.toJson()],
+  };
+
+  factory NewPatchDto.fromJson(Map<String, Object?> json) => NewPatchDto(
+    id: jsonString(json, 'id'),
+    notes: [for (final note in jsonObjects(json, 'notes')) PatchNoteDto.fromJson(note)],
+  );
+}
+
 final class TierMoveDto {
   const TierMoveDto({required this.tacticId, required this.title, required this.from, required this.to});
 

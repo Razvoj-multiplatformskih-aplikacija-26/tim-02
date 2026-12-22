@@ -74,6 +74,10 @@ final class NotPlaceable extends DomainError {
   const NotPlaceable();
 }
 
+final class InvalidPatch extends DomainError {
+  const InvalidPatch();
+}
+
 final class TierFull extends DomainError {
   const TierFull(this.tier, {required this.max});
 

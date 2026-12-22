@@ -21,6 +21,7 @@ Handler buildHandler(
     ..get(ApiPaths.catalog, handlers.catalog)
     ..get(ApiPaths.tierList, handlers.tierList)
     ..get(ApiPaths.patches, handlers.patches)
+    ..post(ApiPaths.patches, signedIn(once(handlers.startPatch)))
     ..get(ApiPaths.tactics, optionallySignedIn(handlers.list))
     ..get(ApiPaths.tactic(':id'), optionallySignedIn(handlers.find))
     ..post(ApiPaths.sessions, sessions.logIn)

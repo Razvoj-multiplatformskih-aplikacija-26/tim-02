@@ -29,6 +29,7 @@ class TacticDetailScreen extends StatelessWidget {
       TacticChanged(:final action) => action.doneMessage,
       TacticRejected(:final error) => error.message,
       TacticPlaced(:final tier) => tierChangedMessage(tier),
+      PatchStarted(:final patch) => patchStartedMessage(patch),
       TacticRequestFailed(:final cause) => 'Izmena nije sačuvana. ${failureMessage(cause)}',
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));

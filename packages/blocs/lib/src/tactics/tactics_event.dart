@@ -85,6 +85,13 @@ final class TacticTierChanged extends TacticsEvent {
   final Tier? tier;
 }
 
+final class PatchStartRequested extends TacticsEvent {
+  const PatchStartRequested(this.id, this.notes);
+
+  final PatchId id;
+  final List<PatchNote> notes;
+}
+
 final class TacticsNoticeAcknowledged extends TacticsEvent {
   const TacticsNoticeAcknowledged();
 }

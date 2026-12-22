@@ -129,6 +129,27 @@ void main() {
     expect(find.text('Renegade Reroll'), findsNWidgets(3));
   });
 
+  testWidgets('starts a newer patch only, and the table keeps its comps', (tester) async {
+    await pumpBackoffice(tester);
+    await tester.tap(find.byTooltip('Novi patch'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Trenutni patch je 19.2b.'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Patch'), '19.2');
+    await tester.pump();
+    expect(find.text('Patch mora biti noviji od trenutnog, u obliku 19.3 ili 20.1.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pokreni')).onPressed, isNull);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Patch'), '19.3');
+    await tester.enterText(find.widgetWithText(TextField, 'Izmene'), '+ Jinx: više štete.');
+    await tester.pump();
+    await tester.tap(find.text('Pokreni'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Počeo je patch 19.3.'), findsOneWidget);
+    expect(find.text('Renegade Reroll'), findsOneWidget);
+  });
+
   testWidgets('says why a hide was not saved', (tester) async {
     final dependencies = await pumpBackoffice(tester);
     await tester.tap(find.text('Renegade Reroll'));

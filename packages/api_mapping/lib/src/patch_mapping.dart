@@ -7,7 +7,7 @@ extension PatchMapping on Patch {
   PatchDto toDto() => PatchDto(
     id: id.value,
     releasedOn: releasedOn,
-    notes: [for (final note in notes) PatchNoteDto(change: note.change.name, text: note.text)],
+    notes: [for (final note in notes) note.toDto()],
     moves: [
       for (final move in moves)
         TierMoveDto(tacticId: move.tactic.value, title: move.title, from: move.from?.name, to: move.to?.name),
@@ -15,11 +15,19 @@ extension PatchMapping on Patch {
   );
 }
 
+extension PatchNoteMapping on PatchNote {
+  PatchNoteDto toDto() => PatchNoteDto(change: change.name, text: text);
+}
+
+extension PatchNoteDtoMapping on PatchNoteDto {
+  PatchNote toDomain() => PatchNote(change: byName(NoteChange.values, change), text: text);
+}
+
 extension PatchDtoMapping on PatchDto {
   Patch toDomain() => Patch(
     id: PatchId(id),
     releasedOn: releasedOn,
-    notes: [for (final note in notes) PatchNote(change: byName(NoteChange.values, note.change), text: note.text)],
+    notes: [for (final note in notes) note.toDomain()],
     moves: [
       for (final move in moves)
         TierMove(tactic: TacticId(move.tacticId), title: move.title, from: _tier(move.from), to: _tier(move.to)),

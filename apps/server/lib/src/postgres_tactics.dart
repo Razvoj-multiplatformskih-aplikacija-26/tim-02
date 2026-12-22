@@ -27,6 +27,14 @@ final class PostgresTactics implements TacticRepository, CatalogRepository {
   Future<Tactic?> find(TacticId id) => _store.tactic(id);
 
   @override
+  Future<Result<TierList>> release(Patch patch, {required User by}) => _database.runTx((session) async {
+    final store = TacticStore(session);
+    final started = startPatch(await store.tierList(locked: true), patch.id, by: by);
+    if (started case Success(:final value)) await store.startPatch(patch, value);
+    return started;
+  });
+
+  @override
   Future<Result<Tactic>> create(Tactic draft) async {
     final id = await _store.insert(draft, newId: true);
     return Success((await _store.tactic(id))!);
