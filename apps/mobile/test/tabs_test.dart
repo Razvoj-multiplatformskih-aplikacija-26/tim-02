@@ -1,3 +1,4 @@
+import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -17,6 +18,37 @@ void main() {
     await tester.scrollUntilVisible(find.text('Jazz Vayne'), 300);
     expect(find.text('Jazz Vayne'), findsOneWidget);
     expect(find.text("Draven Kai'Sa"), findsNothing);
+  });
+
+  testWidgets('chooses an older set in Moje kompozicije once a new set starts, and only the new one gets Novi nacrt', (
+    tester,
+  ) async {
+    final dependencies = await pumpApp(tester);
+    await openTab(tester, 'Moje kompozicije');
+    expect(find.text('Set 19'), findsNothing);
+    expect(find.text('Novi nacrt'), findsOneWidget);
+
+    await tester.runAsync(
+      () => dependencies.fakeTactics!.release(
+        Patch(id: const PatchId('20.1'), releasedOn: DateTime.utc(2026, 12, 23)),
+        by: const User(id: UserId('u-ana'), name: 'Ana', role: Role.admin),
+      ),
+    );
+    await tester.fling(find.text('Swiftstriker Kayle'), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Set 20'), findsOneWidget);
+    expect(find.text('Swiftstriker Kayle'), findsNothing);
+
+    await tester.tap(find.text('Set 20'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set 19').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Swiftstriker Kayle'), findsOneWidget);
+    expect(find.text('Novi nacrt'), findsNothing);
+
+    await tester.tap(find.byTooltip('Arhivirane'));
+    await tester.pumpAndSettle();
+    expect(find.text('ReneGraves'), findsOneWidget);
   });
 
   testWidgets('opens the patches of the set from the patch card', (tester) async {

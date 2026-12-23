@@ -28,7 +28,13 @@ GoRouter createRouter() {
             routes: [
               GoRoute(
                 path: '/mine',
-                builder: (context, state) => MineScreen(archived: state.uri.queryParameters['archived'] == '1'),
+                builder: (context, state) => MineScreen(
+                  archived: state.uri.queryParameters['archived'] == '1',
+                  set: switch (state.uri.queryParameters['set']) {
+                    final set? => SetId(set),
+                    null => null,
+                  },
+                ),
               ),
             ],
           ),

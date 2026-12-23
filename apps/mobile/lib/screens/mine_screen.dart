@@ -11,9 +11,10 @@ import 'sign_in_screen.dart';
 import 'tactic_detail_screen.dart';
 
 class MineScreen extends StatelessWidget {
-  const MineScreen({super.key, required this.archived});
+  const MineScreen({super.key, required this.archived, this.set});
 
   final bool archived;
+  final SetId? set;
 
   Future<void> _refresh(TacticsBloc bloc) {
     final refresh = TacticsRefreshed();
@@ -21,14 +22,14 @@ class MineScreen extends StatelessWidget {
     return refresh.handled;
   }
 
-  List<Widget> _sections(BuildContext context, TacticsState state) {
+  List<Widget> _sections(BuildContext context, TacticsState state, SetId? chosen) {
     final (mine, pending) = switch (state) {
       TacticsLoaded(:final mine, :final pending) => (mine, pending),
       _ => (const <Tactic>[], const <TacticId>{}),
     };
     List<Widget> tactics(Set<TacticStatusKind> kinds) => [
       for (final tactic in mine)
-        if (kinds.contains(tactic.status.kind))
+        if (tactic.set == chosen && kinds.contains(tactic.status.kind))
           ChampionTile(
             champion: tactic.carry,
             title: tactic.title,
@@ -55,6 +56,12 @@ class MineScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final signedIn = context.watch<SessionBloc>().state is SignedIn;
+    final state = context.watch<TacticsBloc>().state;
+    final current = switch (state) {
+      TacticsLoaded(:final tierList) => tierList.patch.set,
+      _ => null,
+    };
+    final chosen = set ?? current;
     return Scaffold(
       appBar: AppBar(
         title: Text(archived ? 'ARHIVIRANE' : 'MOJE KOMPOZICIJE'),
@@ -65,13 +72,42 @@ class MineScreen extends StatelessWidget {
               icon: const Icon(Icons.archive_outlined),
               selectedIcon: const Icon(Icons.archive),
               tooltip: 'Arhivirane',
-              onPressed: () => archived ? context.pop() : context.push('/mine?archived=1'),
+              onPressed: () => archived
+                  ? context.pop()
+                  : context.push(
+                      Uri(path: '/mine', queryParameters: {'archived': '1', 'set': ?chosen?.value}).toString(),
+                    ),
             ),
           if (kDebugMode && signedIn) const DebugMenu(),
           const AccountButton(),
         ],
+        bottom: switch (state) {
+          TacticsLoaded(:final mine, :final tierList) when signedIn && !archived => switch ({
+            tierList.patch.set,
+            ...mine.map((tactic) => tactic.set),
+          }.toList()..sort((a, b) => b.value.compareTo(a.value))) {
+            final sets when sets.length > 1 => PreferredSize(
+              preferredSize: const Size.fromHeight(48),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: DropdownButton<SetId>(
+                    value: chosen,
+                    underline: const SizedBox.shrink(),
+                    items: [for (final set in sets) DropdownMenuItem(value: set, child: Text('Set ${set.value}'))],
+                    onChanged: (set) =>
+                        context.go(Uri(path: '/mine', queryParameters: {'set': ?set?.value}).toString()),
+                  ),
+                ),
+              ),
+            ),
+            _ => null,
+          },
+          _ => null,
+        },
       ),
-      floatingActionButton: archived || !signedIn
+      floatingActionButton: archived || !signedIn || chosen != current
           ? null
           : FloatingActionButton.extended(
               heroTag: null,
@@ -83,18 +119,16 @@ class MineScreen extends StatelessWidget {
           ? const _SignedOutView()
           : RefreshIndicator(
               onRefresh: () => _refresh(context.read<TacticsBloc>()),
-              child: BlocBuilder<TacticsBloc, TacticsState>(
-                builder: (context, state) => switch (state) {
-                  TacticsFailure(:final cause) => FailureView(cause: cause, onRetry: () => retryTactics(context)),
-                  TacticsLoading() => const LoadingView(),
-                  _ => switch (_sections(context, state)) {
-                    [] => EmptyView(
-                      title: archived ? 'Nemate arhiviranih kompozicija.' : 'Još nemate svojih kompozicija.',
-                    ),
-                    final sections => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: sections),
-                  },
+              child: switch (state) {
+                TacticsFailure(:final cause) => FailureView(cause: cause, onRetry: () => retryTactics(context)),
+                TacticsLoading() => const LoadingView(),
+                _ => switch (_sections(context, state, chosen)) {
+                  [] => EmptyView(
+                    title: archived ? 'Nemate arhiviranih kompozicija.' : 'Još nemate svojih kompozicija.',
+                  ),
+                  final sections => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: sections),
                 },
-              ),
+              },
             ),
     );
   }
