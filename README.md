@@ -43,18 +43,18 @@ flowchart LR
 
 ## Stanje projekta
 
-Završene su prve tri kontrolne tačke: mobilna aplikacija i backoffice rade nad serverom, sa prijavom i ulogama, server ponovo proverava ista pravila iz domenskog paketa, a mobilna aplikacija radi i bez mreže (odeljak [Rad bez mreže](#rad-bez-mreže)). Javni veb i statistika iz Riot API-ja dolaze u četvrtoj tački.
+Završene su prve tri kontrolne tačke: mobilna aplikacija i backoffice rade nad serverom, sa prijavom i ulogama, server ponovo proverava ista pravila iz domenskog paketa, a mobilna aplikacija radi i bez mreže (odeljak [Rad bez mreže](#rad-bez-mreže)). Taktike pripadaju setu igre, a tier lista patchu (odeljak [Setovi i patchevi](#setovi-i-patchevi)). Javni veb i statistika iz Riot API-ja dolaze u četvrtoj tački.
 
-- **Server** (Relic i PostgreSQL, podiže se sa Docker Compose): čuva taktike, tier listu patcha 18.5c, katalog šampiona i predmeta i naloge. Svaki poziv koji menja podatke ide kroz iste slučajeve korišćenja kao u aplikacijama, a pozivaoca zna samo iz prijave koju je sam izdao.
+- **Server** (Relic i PostgreSQL, podiže se sa Docker Compose): čuva taktike, setove i patcheve (trenutno Set 19, patch 19.2b), katalog šampiona i predmeta svakog seta i naloge. Svaki poziv koji menja podatke ide kroz iste slučajeve korišćenja kao u aplikacijama, a pozivaoca zna samo iz prijave koju je sam izdao.
 - **Mobilna aplikacija** (Android):
-  - **Kompozicije:** javna tier lista patcha 18.5c (S, A, B, C, Situaciona) sa objavljenim taktikama svih kreatora; dostupna i bez prijave, kao i detalj objavljene taktike.
-  - **Moje kompozicije:** posle prijave Objavljene i Nacrti, a arhivirane iza prekidača u zaglavlju. Bez prijave ekran poziva na prijavu.
+  - **Kompozicije:** javna tier lista patcha 19.2b (S, A, B, C, Situaciona) sa objavljenim taktikama svih kreatora; dostupna i bez prijave, kao i detalj objavljene taktike. Dugme Patch otvara PATCHEVE: izmene u igri i pomeranja na tier listi za svaki patch trenutnog seta.
+  - **Moje kompozicije:** posle prijave Objavljene i Nacrti, a arhivirane iza prekidača u zaglavlju; kada počne novi set, padajući meni bira i stari, a Novi nacrt postoji samo u trenutnom setu. Bez prijave ekran poziva na prijavu.
   - Detalj taktike sa varijantama, ranom i kasnom tablom, fleksibilnim jedinicama, prioritetom predmeta i savetima po fazama; arhiviranje svoje taktike uz potvrdu, a tuđa objavljena taktika može da se sačuva kao nacrt.
   - Uređivač nacrta sa tablom na kojoj se šampioni postavljaju i prevlače; proverava pravila i javlja greške na srpskom.
   - Prijava ostaje posle restarta (Keystore), ističe posle vremena iz podešavanja servera i briše se odjavom. Administrator ne može da se prijavi u mobilnu aplikaciju.
   - Bez mreže: sve iznad se čita iz baze na telefonu, a Arhiviraj i izmena postojećeg nacrta čekaju u redu dok se veza ne vrati. Dugme u zaglavlju detalja drži ekran uključen dok je kompozicija otvorena.
 - **Backoffice** (Windows i veb), posle prijave kreatora ili administratora:
-  - **Administrator:** tabela svih taktika sa filterom po stanju i po tieru, pretragom i bočnim panelom; skrivanje uz obrazloženje, vraćanje u javni prikaz, uređivanje i raspoređivanje po tier listi.
+  - **Administrator:** tabela svih taktika sa filterom po stanju i po tieru, pretragom i bočnim panelom; skrivanje uz obrazloženje, vraćanje u javni prikaz, uređivanje i raspoređivanje po tier listi; Novi patch počinje sledeći patch ili novi set.
   - **Kreator:** tabela samo njegovih taktika u svim stanjima; uređivanje, objavljivanje i arhiviranje.
   - Osveži i F5 ponovo učitavaju podatke, pa se promena iz mobilne aplikacije vidi posle osvežavanja. Korisnik mobilne aplikacije ne može da se prijavi u backoffice.
 - **Pravilo o kome odlučuje server:** tier S prima najviše tri kompozicije. Server ga proverava u transakciji koja zaključa red patcha, pa od dva istovremena pokušaja prolazi samo jedan. Drugi dobija poruku „Tier S je pun (najviše 3 kompozicije).“ i ponovo učitan raspored.
@@ -76,6 +76,27 @@ Završene su prve tri kontrolne tačke: mobilna aplikacija i backoffice rade nad
 | Bez prijave | Kompozicije i detalj objavljene taktike | Prijava za sve |
 | Ko menja tuđi zapis | Administrator (sakriva, vraća, raspoređuje i uređuje dok taktika nije arhivirana); kreator samo svoje | Kreatori menjaju i tuđe taktike |
 
+## Setovi i patchevi
+
+TFT menja set otprilike na četiri meseca, a patch na dve nedelje. Taktika, šampion i predmet pripadaju setu, a set patcha je deo id-a pre tačke (`19.2b` je Set 19). Početni podaci su Set 19: tier lista patcha 19.2b sa TFT Academy-ja (40 kompozicija sa varijantama, fleks jedinicama i savetima po fazama), još sedam Markovih taktika van liste i patchevi 19.1, 19.1b, 19.1c, 19.2 i 19.2b sa izmenama na srpskom.
+
+| Pitanje | Naš izbor | Odbačeno |
+| --- | --- | --- |
+| Šta je javno | Samo trenutni set: Kompozicije, tabela u backoffice-u i tier lista | Svi setovi, uz filter |
+| Stari set | Vidi ga samo autor, u Mojim kompozicijama preko padajućeg menija; nema tier listu ni patcheve | Brisanje starih taktika |
+| Istorija | Samo aktivna tier lista; svaki patch trenutnog seta čuva izmene u igri i pomeranja na tier listi, od početka patcha do sada | Snimak cele tier liste za svaki patch |
+| Novi patch | Administrator u backoffice-u: isti set zadržava listu, novi set počinje praznu i briše patcheve starog seta | Automatski sa Riot-a, koji dolazi u četvrtoj tački |
+| Katalog | Po setu (`/api/v1/catalog?set=19`); isti id predmeta postoji u više setova, pa je ključ (set, id) | Jedan katalog za sve setove |
+
+**Pomeranja.** Server ih upisuje u istoj transakciji kao i raspored. Ako se kompozicija pomeri dvaput u istom patchu, ostaje jedno pomeranje, od tiera sa početka patcha do sadašnjeg (A → S → B je A → B), a povratak na početni tier briše pomeranje.
+
+### Kako proveriti setove
+
+1. Kompozicije: dugme Patch 19.2b otvara PATCHEVE. Na vrhu je 19.2b sa „JAXDD S → A“ i izmenama, pa 19.2 do 19.1.
+2. Backoffice kao `ana`: pomerite kompoziciju na tier listi. Na telefonu, posle povlačenja liste, PATCHEVI pokazuju pomeranje.
+3. Novi patch u backoffice-u: `19.2` dijalog odbija. `19.3` sa izmenama (`+ Jinx: više štete.`) počinje patch, a lista ostaje. `20.1` počinje Set 20: Kompozicije su prazne, a PATCHEVI imaju samo 20.1.
+4. Posle Seta 20, Moje kompozicije kao `marko` imaju padajući meni: Set 19 prikazuje Markove taktike i njihovu arhivu, bez Novog nacrta. Početne podatke posle toga vraća `docker compose down -v`.
+
 ## Rad bez mreže
 
 Bez mreže radi mobilna aplikacija. Igrač otvara kompozicije bilo gde, na mobilnim podacima koji dolaze i odlaze, a svoje nacrte nosi sa sobom. Bez veze može da bude od nekoliko minuta (metro, lift) do više dana (put). Tada treba da vidi tier listu, detalj kompozicije i svoje taktike, da arhivira svoju taktiku i menja svoj nacrt, i da zna koliko su podaci stari i šta još nije poslato. Iste taktike menjaju najmanje dva uređaja: autor na telefonu i administrator (ili sam autor) u backoffice-u. Backoffice ostaje na mreži: kreatori i administratori rade za stolom sa stalnom vezom, a o tier listi ionako odlučuje server. Kada server nije dostupan, backoffice to kaže i zadržava poslednje podatke.
@@ -83,7 +104,7 @@ Bez mreže radi mobilna aplikacija. Igrač otvara kompozicije bilo gde, na mobil
 | Pitanje | Naš izbor | Odbačeno |
 | --- | --- | --- |
 | Ekrani bez mreže | Kompozicije, Moje kompozicije sa arhivom, detalj i uređivač postojećeg nacrta, svi samo iz baze na telefonu (drift) | Prijava, Novi nacrt i Sačuvaj kao nacrt (id daje server), Obriši nacrt (konačno), ceo backoffice |
-| Šta se čuva | Ono što je server poslednje vratio prijavljenom korisniku (oko 50 taktika sa svim varijantama), tier lista, katalog i korisnik, kao JSON iz ugovora | Keš pojedinačnih ekrana; sami HTTP odgovori |
+| Šta se čuva | Ono što je server poslednje vratio prijavljenom korisniku (oko 50 taktika sa svim varijantama), tier lista sa patchevima trenutnog seta, katalog po setu i korisnik, kao JSON iz ugovora | Keš pojedinačnih ekrana; sami HTTP odgovori |
 | Odjava i istek prijave | Brišu korisnika, taktike i tier listu; javni katalog i red promena ostaju | Brisanje promena koje čekaju; zadržavanje podataka |
 | Promene bez mreže | Arhiviraj i izmena postojećeg nacrta, odmah vidljive uz oznaku „Čeka slanje“ | Objavljivanje, skrivanje i tier lista (odluke administratora i servera), novi nacrt, brisanje |
 | Čije vreme važi | Serverovo, kada promena stigne; do tada telefon prikazuje svoje | Vreme telefona, kome treba ograničenje za pogrešan sat |
@@ -123,7 +144,7 @@ Server i telefon kao u [Pokretanju](#pokretanje), prijava kao `marko`. Telefon p
 
    ```sh
    TOKEN=$(curl -s localhost:8080/api/v1/sessions -H 'Content-Type: application/json' -d '{"username":"marko","password":"tft-demo"}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
-   for i in 1 2; do curl -si localhost:8080/api/v1/tactics/t-06/archive -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: 5d0c8f8e-3c43-4b56-9a1e-0f1d2c3b4a59' -H 'Content-Type: application/json' -d '{"from":"published"}'; done
+   for i in 1 2; do curl -si localhost:8080/api/v1/tactics/t-36/archive -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: 5d0c8f8e-3c43-4b56-9a1e-0f1d2c3b4a59' -H 'Content-Type: application/json' -d '{"from":"published"}'; done
    ```
 
    Oba odgovora imaju isto telo, a drugi i `Idempotent-Replayed: true`. Isti ključ sa telom `{"from":"draft"}` dobija 422 `idempotency-key-reused`.
@@ -151,7 +172,7 @@ docker compose up -d --build
 | `migrate` | dbmate primeni migracije iz `apps/server/migrations`, pa izlazi | — |
 | `server` | server u Dartu na Relic-u, slika iz `apps/server/Dockerfile` | http://localhost:8080 |
 
-Lozinka baze, `DEMO_PASSWORD`, `JWT_SECRET` i portovi su u `.env`, koji nije u git-u. Ako je port zauzet, promenite ga u `.env`: `POSTGRES_PORT` (i isti port u `DATABASE_URL`), `SERVER_PORT` (aplikacije tada pokrenite sa `--dart-define=SERVER_URL=http://localhost:<port>`) ili `ADMINER_PORT`. Kada je baza prazna, server upisuje početne podatke: 30 taktika, tier listu patcha 18.5c, katalog i naloge.
+Lozinka baze, `DEMO_PASSWORD`, `JWT_SECRET` i portovi su u `.env`, koji nije u git-u. Ako je port zauzet, promenite ga u `.env`: `POSTGRES_PORT` (i isti port u `DATABASE_URL`), `SERVER_PORT` (aplikacije tada pokrenite sa `--dart-define=SERVER_URL=http://localhost:<port>`) ili `ADMINER_PORT`. Kada je baza prazna, server upisuje početne podatke: 30 taktika Seta 19, tier listu patcha 19.2b, patcheve 19.1–19.2b, katalog i naloge. Baza napravljena pre Seta 19 ima stare podatke, pa je treba isprazniti sa `docker compose down -v`.
 
 Provera: `docker compose ps -a` (servis `migrate` je `Exited (0)`) i `curl localhost:8080/health` (odgovor `ok`; u PowerShell-u `curl.exe`).
 
