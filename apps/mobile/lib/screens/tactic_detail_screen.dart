@@ -65,6 +65,7 @@ class TacticDetailScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const RejectedChanges(),
               const FreshnessBar(),
               switch (_action(context, state)) {
                 final action? => SafeArea(minimum: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: action),

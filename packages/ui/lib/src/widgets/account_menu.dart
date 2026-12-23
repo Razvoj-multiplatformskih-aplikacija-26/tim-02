@@ -42,13 +42,20 @@ class AccountMenu extends StatelessWidget {
   }
 }
 
-Future<bool> confirmLogOut(BuildContext context, User user) async {
+Future<bool> confirmLogOut(BuildContext context, User user, {required bool offline, required bool waiting}) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog.adaptive(
-      title: const Text('Odjaviti se?'),
+      title: Text(offline ? 'Odjaviti se bez veze sa serverom?' : 'Odjaviti se?'),
       content: Text(
-        'Imate izmene koje čekaju slanje. Ostaju na telefonu i šalju se kada se ponovo prijavite kao ${user.name}.',
+        [
+          if (offline) ...[
+            'Prijava traži vezu sa serverom, pa se do povratka veze na ovom telefonu niko ne može prijaviti.',
+            'Odjava briše kompozicije sačuvane na telefonu.',
+          ],
+          if (waiting)
+            'Imate izmene koje čekaju slanje. Ostaju na telefonu i šalju se kada se ponovo prijavite kao ${user.name}.',
+        ].join(' '),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Odustani')),

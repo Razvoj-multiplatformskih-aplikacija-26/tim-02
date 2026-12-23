@@ -105,7 +105,7 @@ Bez mreže radi mobilna aplikacija. Igrač otvara kompozicije bilo gde, na mobil
 | --- | --- | --- |
 | Ekrani bez mreže | Kompozicije, Moje kompozicije sa arhivom, detalj i uređivač postojećeg nacrta, svi samo iz baze na telefonu (drift) | Prijava, Novi nacrt i Sačuvaj kao nacrt (id daje server), Obriši nacrt (konačno), ceo backoffice |
 | Šta se čuva | Ono što je server poslednje vratio prijavljenom korisniku (oko 50 taktika sa svim varijantama), tier lista sa patchevima trenutnog seta, katalog po setu i korisnik, kao JSON iz ugovora | Keš pojedinačnih ekrana; sami HTTP odgovori |
-| Odjava i istek prijave | Brišu korisnika, taktike i tier listu; javni katalog i red promena ostaju | Brisanje promena koje čekaju; zadržavanje podataka |
+| Odjava i istek prijave | Brišu korisnika, taktike i tier listu; javni katalog i red promena ostaju. Bez veze aplikacija pre odjave upozori da prijava traži server | Brisanje promena koje čekaju; zadržavanje podataka |
 | Promene bez mreže | Arhiviraj i izmena postojećeg nacrta, odmah vidljive uz oznaku „Čeka slanje“ | Objavljivanje, skrivanje i tier lista (odluke administratora i servera), novi nacrt, brisanje |
 | Čije vreme važi | Serverovo, kada promena stigne; do tada telefon prikazuje svoje | Vreme telefona, kome treba ograničenje za pogrešan sat |
 | Kada red šalje | Pri pokretanju, odmah posle promene, pri svakom osvežavanju (povlačenje i na svakih 30 s), jednu po jednu, redom | Osluškivanje mreže (još jedan plugin); slanje u pozadini dok je aplikacija zatvorena |
@@ -137,14 +137,15 @@ Server i telefon kao u [Pokretanju](#pokretanje), prijava kao `marko`. Telefon p
 1. Prekinite vezu i povucite listu: traka kaže „Nema veze sa serverom. Prikazani su podaci od …“, a lista ostaje.
 2. Na objavljenoj taktici izaberite Arhiviraj: taktika je odmah u arhivi, sa oznakom „Čeka slanje“. Ugasite aplikaciju i otvorite je ponovo: Marko, podaci i oznaka su tu.
 3. Izmenite jedan nacrt dvaput i ponovo pokrenite aplikaciju; oznaka je i na nacrtu.
-4. Vratite vezu i povucite listu: oznake nestaju, a backoffice pokazuje arhiviranu taktiku i drugu izmenu nacrta.
+4. Vratite vezu i povucite listu: oznake nestaju, a backoffice posle Osveži pokazuje arhiviranu taktiku i drugu izmenu nacrta.
 5. Konflikt: bez veze arhivirajte drugu objavljenu taktiku, a u backoffice-u je kao `ana` sakrijte. Kada se veza vrati, na telefonu se pojavljuje traka sa razlogom i taktika je sakrivena na oba mesta.
 6. Bez veze napravite promenu, pa izaberite Odjavi se: aplikacija pita. Kada se veza vrati, prijava kao `korisnik1` je ne vidi i ne šalje, a ponovna prijava kao `marko` je šalje.
 7. Isti ključ dvaput preko servera (u Git Bash-u ili WSL-u):
 
    ```sh
    TOKEN=$(curl -s localhost:8080/api/v1/sessions -H 'Content-Type: application/json' -d '{"username":"marko","password":"tft-demo"}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
-   for i in 1 2; do curl -si localhost:8080/api/v1/tactics/t-36/archive -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: 5d0c8f8e-3c43-4b56-9a1e-0f1d2c3b4a59' -H 'Content-Type: application/json' -d '{"from":"published"}'; done
+   KEY=$(date +%s)
+   for i in 1 2; do curl -si localhost:8080/api/v1/tactics/t-37/archive -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: demo-$KEY" -H 'Content-Type: application/json' -d '{"from":"published"}'; done
    ```
 
    Oba odgovora imaju isto telo, a drugi i `Idempotent-Replayed: true`. Isti ključ sa telom `{"from":"draft"}` dobija 422 `idempotency-key-reused`.
@@ -172,7 +173,7 @@ docker compose up -d --build
 | `migrate` | dbmate primeni migracije iz `apps/server/migrations`, pa izlazi | — |
 | `server` | server u Dartu na Relic-u, slika iz `apps/server/Dockerfile` | http://localhost:8080 |
 
-Lozinka baze, `DEMO_PASSWORD`, `JWT_SECRET` i portovi su u `.env`, koji nije u git-u. Ako je port zauzet, promenite ga u `.env`: `POSTGRES_PORT` (i isti port u `DATABASE_URL`), `SERVER_PORT` (aplikacije tada pokrenite sa `--dart-define=SERVER_URL=http://localhost:<port>`) ili `ADMINER_PORT`. Kada je baza prazna, server upisuje početne podatke: 30 taktika Seta 19, tier listu patcha 19.2b, patcheve 19.1–19.2b, katalog i naloge. Baza napravljena pre Seta 19 ima stare podatke, pa je treba isprazniti sa `docker compose down -v`.
+Lozinka baze, `DEMO_PASSWORD`, `JWT_SECRET` i portovi su u `.env`, koji nije u git-u. Ako je port zauzet, promenite ga u `.env`: `POSTGRES_PORT` (i isti port u `DATABASE_URL`), `SERVER_PORT` (aplikacije tada pokrenite sa `--dart-define=SERVER_URL=http://localhost:<port>`) ili `ADMINER_PORT`. Kada je baza prazna, server upisuje početne podatke: 47 taktika Seta 19, tier listu patcha 19.2b, patcheve 19.1–19.2b, katalog i naloge. Baza napravljena pre Seta 19 ima stare podatke, pa je treba isprazniti sa `docker compose down -v`.
 
 Provera: `docker compose ps -a` (servis `migrate` je `Exited (0)`) i `curl localhost:8080/health` (odgovor `ok`; u PowerShell-u `curl.exe`).
 

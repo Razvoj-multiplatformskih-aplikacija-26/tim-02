@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui/ui.dart';
+import 'package:use_cases/use_cases.dart';
 
 import '../dependencies.dart';
 
@@ -45,11 +46,15 @@ class AccountButton extends StatelessWidget {
 
 Future<void> _logOut(BuildContext context, User user) async {
   final session = context.read<SessionBloc>();
-  final waiting = switch (context.read<TacticsBloc>().state) {
-    TacticsLoaded(:final pending) => pending.isNotEmpty,
-    _ => false,
+  final state = context.read<TacticsBloc>().state;
+  final failure = switch (state) {
+    TacticsLoaded(:final refreshFailure) || TacticsEmpty(:final refreshFailure) => refreshFailure,
+    TacticsFailure(:final cause) => cause,
+    TacticsLoading() => null,
   };
-  if (waiting && !await confirmLogOut(context, user)) return;
+  final offline = failure is RepositoryException && failure.failure == RepositoryFailure.unreachable;
+  final waiting = state is TacticsLoaded && state.pending.isNotEmpty;
+  if ((offline || waiting) && !await confirmLogOut(context, user, offline: offline, waiting: waiting)) return;
   session.add(const SessionLogOutRequested());
 }
 

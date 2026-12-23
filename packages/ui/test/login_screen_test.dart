@@ -110,4 +110,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(loggedOut, isTrue);
   });
+
+  testWidgets('logging out without the server says that signing in needs it', (tester) async {
+    bool? confirmed;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => confirmed = await confirmLogOut(context, marko, offline: true, waiting: false),
+            child: const Text('Izlaz'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Izlaz'));
+    await tester.pumpAndSettle();
+    expect(find.text('Odjaviti se bez veze sa serverom?'), findsOneWidget);
+    expect(find.textContaining('Prijava traži vezu sa serverom'), findsOneWidget);
+    expect(find.textContaining('čekaju slanje'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Odjavi se'));
+    await tester.pumpAndSettle();
+    expect(confirmed, isTrue);
+  });
 }
